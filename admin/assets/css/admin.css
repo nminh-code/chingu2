@@ -1,0 +1,315 @@
+/* =========================================================================
+   CHINGU KOREAN BBQ & HOTPOT - ADMIN SUPPLEMENTARY STYLES (SB ADMIN COMPATIBLE)
+   ========================================================================= */
+
+:root {
+  --primary-red: #b81b24;
+  --dark-red: #820e14;
+  --accent-gold: #f3ad33;
+  --border-radius-sm: 6px;
+  --border-radius: 10px;
+  --border-radius-lg: 14px;
+}
+
+/* Ẩn thanh cuộn toàn bộ trang quản trị nhưng vẫn cho phép cuộn nội dung mượt mà */
+html,
+body,
+* {
+  scrollbar-width: none !important; /* Firefox */
+  -ms-overflow-style: none !important; /* IE và Edge cũ */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+body {
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* Tinh chỉnh vị trí nút Toggle Sidebar ở góc trái ngoài cùng và Logo Chingu */
+.sb-topnav #sidebarToggle {
+  color: rgba(255, 255, 255, 0.75) !important;
+  font-size: 1.15rem;
+  padding: 0.5rem 0.75rem;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+.sb-topnav #sidebarToggle:hover {
+  color: #ffffff !important;
+  transform: scale(1.08);
+}
+
+.sb-topnav .navbar-brand {
+  width: auto !important;
+  margin-right: 1.5rem;
+}
+
+/* Khung đăng nhập quản trị bo góc mềm mại, sang trọng */
+.card-login {
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65) !important;
+}
+
+.card-login .card-header {
+  border-top-left-radius: 20px !important;
+  border-top-right-radius: 20px !important;
+}
+
+.card-login .card-body {
+  border-bottom-left-radius: 20px !important;
+  border-bottom-right-radius: 20px !important;
+}
+
+/* Ẩn hoàn toàn ô tìm kiếm nhanh mặc định của Simple-DataTables */
+.datatable-search {
+  display: none !important;
+}
+
+/* =========================================================================
+   KHOẢNG CÁCH NÚT BẤM (BUTTON SPACING CHUẨN ADMIN)
+   ========================================================================= */
+
+/* Khoảng cách cho các nút bấm trong bảng dữ liệu */
+.table td .btn,
+table td .btn {
+  margin: 3px 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+/* Các nút đặt liền kề nhau */
+.btn + .btn {
+  margin-left: 0.45rem;
+}
+
+/* Nút bấm trong các hàng thao tác d-flex */
+.d-flex > .btn,
+.d-inline-flex > .btn {
+  margin: 2px 2px;
+}
+
+/* Cột thao tác cuối bảng: Đảm bảo độ rộng và khoảng cách các nút */
+.table th:last-child,
+.table td:last-child,
+.table th.text-end,
+.table td.text-end,
+table th:last-child,
+table td:last-child,
+table th.text-end,
+table td.text-end {
+  min-width: 130px !important;
+  white-space: nowrap !important;
+}
+
+.table td.text-end .d-inline-flex,
+.table td.text-end .d-flex {
+  gap: 8px !important;
+}
+
+/* Custom Status Badges */
+.badge-order-pending {
+  background-color: #ffc107;
+  color: #000;
+  font-weight: 600;
+}
+
+/* Làm nổi bật đơn hàng mới trong bảng quản lý đơn hàng */
+.table-row-new-order {
+  background-color: rgba(255, 193, 7, 0.18) !important;
+  border-left: 4px solid #ffc107 !important;
+  animation: glow-new-order 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow-new-order {
+  0% {
+    background-color: rgba(255, 193, 7, 0.12);
+  }
+  100% {
+    background-color: rgba(255, 193, 7, 0.28);
+  }
+}
+
+.badge-new-pulse {
+  animation: pulse-badge 1.5s infinite;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+@keyframes pulse-badge {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7);
+  }
+  70% {
+    transform: scale(1.05);
+    box-shadow: 0 0 0 6px rgba(220, 53, 69, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(220, 53, 69, 0);
+  }
+}
+
+.badge-order-preparing {
+  background-color: #0dcaf0;
+  color: #000;
+  font-weight: 600;
+}
+
+.badge-order-served {
+  background-color: #0d6efd;
+  color: #fff;
+  font-weight: 600;
+}
+
+.badge-order-completed {
+  background-color: #198754;
+  color: #fff;
+  font-weight: 600;
+}
+
+.badge-order-cancelled {
+  background-color: #dc3545;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Table status badges */
+.table-status-available { color: #198754; font-weight: 600; }
+.table-status-occupied { color: #dc3545; font-weight: 600; }
+
+/* Trạng thái trống (Empty State) chuẩn cho toàn bộ các bảng dữ liệu admin */
+.table-empty-state {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 2.75rem 1rem !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+
+.table-empty-state i {
+  font-size: 2.75rem !important;
+  margin-bottom: 0.85rem !important;
+  opacity: 0.45 !important;
+  display: inline-block !important;
+}
+
+.table-empty-state .empty-title {
+  font-size: 0.95rem !important;
+  font-weight: 600 !important;
+  color: #495057 !important;
+  margin-bottom: 0.25rem !important;
+}
+
+.table-empty-state .empty-desc {
+  font-size: 0.85rem !important;
+  color: #6c757d !important;
+}
+
+/* Product Thumbnail */
+.admin-prod-thumb {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+/* Order Stepper (Timeline) */
+.order-progress-track {
+  display: flex;
+  justify-content: space-between;
+  position: relative;
+  margin: 20px 0 10px 0;
+}
+
+.order-progress-track::before,
+.order-progress-fill {
+  display: none !important;
+}
+
+.track-step {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  flex: 1;
+}
+
+.step-dot {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e9ecef;
+  border: 2px solid #ced4da;
+  color: #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px auto;
+  font-size: 1.15rem;
+  transition: all 0.3s ease;
+}
+
+.step-label {
+  font-size: 0.85rem;
+  color: #6c757d;
+  font-weight: 500;
+}
+
+.track-step.completed .step-dot {
+  background: #198754;
+  border-color: #198754;
+  color: #ffffff;
+}
+
+.track-step.completed .step-label {
+  color: #198754;
+  font-weight: 600;
+}
+
+.track-step.active .step-dot {
+  background: #dc3545;
+  border-color: #b02a37;
+  color: #ffffff;
+  box-shadow: 0 0 15px rgba(220, 53, 69, 0.5);
+  animation: pulse-step-glow 2s infinite;
+}
+
+.track-step.active .step-label {
+  color: #dc3545;
+  font-weight: 700;
+}
+
+@keyframes pulse-step-glow {
+  0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+}
+
+@media (max-width: 575.98px) {
+  .step-dot {
+    width: 36px;
+    height: 36px;
+    font-size: 0.95rem;
+  }
+  .step-label {
+    font-size: 0.75rem;
+  }
+}
