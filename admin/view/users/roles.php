@@ -1,5 +1,10 @@
 <?php
 $pageTitle = "Phân Quyền Hệ Thống • Chingu Admin";
+if (isset($_SESSION['employee']['id'])) {
+    $currentEmployeeId = $_SESSION['employee']['id'];
+} else {
+    $currentEmployeeId = 0;
+}
 include_once __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -128,7 +133,7 @@ include_once __DIR__ . '/../layouts/header.php';
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?php if ($u['id'] == ($_SESSION['employee']['id'] ?? 0)): ?>
+                                    <?php if ($u['id'] == $currentEmployeeId): ?>
                                         <div class="d-flex align-items-center gap-2">
                                             <span class="badge bg-light text-secondary border px-3 py-2">
                                                 <i class="fas fa-lock me-1"></i> Tài khoản đang đăng nhập
@@ -138,9 +143,27 @@ include_once __DIR__ . '/../layouts/header.php';
                                         <form action="index.php?act=user-update-role" method="POST" class="d-flex align-items-center gap-2">
                                             <input type="hidden" name="user_id" value="<?= $u['id'] ?>" />
                                             <select name="role" class="form-select form-select-sm">
-                                                <option value="staff" <?= $u['role'] === 'staff' ? 'selected' : '' ?>>Staff (Thu ngân / Phục vụ)</option>
-                                                <option value="kitchen" <?= $u['role'] === 'kitchen' ? 'selected' : '' ?>>Kitchen (Bếp nấu)</option>
-                                                <option value="admin" <?= $u['role'] === 'admin' ? 'selected' : '' ?>>Admin (Quản trị viên)</option>
+                                                <option value="staff" <?php
+                                                                        if ($u['role'] === 'staff') {
+                                                                            echo 'selected';
+                                                                        } else {
+                                                                            echo '';
+                                                                        }
+                                                                        ?>>Staff (Thu ngân / Phục vụ)</option>
+                                                <option value="kitchen" <?php
+                                                                        if ($u['role'] === 'kitchen') {
+                                                                            echo 'selected';
+                                                                        } else {
+                                                                            echo '';
+                                                                        }
+                                                                        ?>>Kitchen (Bếp nấu)</option>
+                                                <option value="admin" <?php
+                                                                        if ($u['role'] === 'admin') {
+                                                                            echo 'selected';
+                                                                        } else {
+                                                                            echo '';
+                                                                        }
+                                                                        ?>>Admin (Quản trị viên)</option>
                                             </select>
                                             <button type="submit" class="btn btn-sm btn-primary text-nowrap">
                                                 <i class="fas fa-check me-1"></i> Lưu

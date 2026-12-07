@@ -1,14 +1,25 @@
 <?php
 require_once __DIR__ . '/../../model/Employee.php';
 
-class UserController {
+class UserController
+{
     /**
      * Kiểm tra quyền Admin tối cao
      */
-    private function checkAdminPermission() {
-        if (($_SESSION['employee']['role'] ?? '') !== 'admin') {
+    private function checkAdminPermission()
+    {
+        if (isset($_SESSION['employee']['role'])) {
+            $userRole = $_SESSION['employee']['role'];
+        } else {
+            $userRole = '';
+        }
+        if ($userRole !== 'admin') {
             $_SESSION['admin_error'] = 'Chỉ Quản trị viên (Admin) mới có quyền truy cập quản lý tài khoản & phân quyền!';
-            $fallback = (($_SESSION['employee']['role'] ?? '') === 'kitchen') ? 'orders' : 'dashboard';
+            if ($userRole === 'kitchen') {
+                $fallback = 'orders';
+            } else {
+                $fallback = 'dashboard';
+            }
             header("Location: index.php?act={$fallback}");
             exit;
         }
@@ -17,12 +28,21 @@ class UserController {
     /**
      * Danh sách tài khoản người dùng / nhân viên
      */
-    public function index() {
+    public function index()
+    {
         $this->checkAdminPermission();
 
         $employees = Employee::getAllEmployees();
-        $msg = $_SESSION['admin_msg'] ?? '';
-        $error = $_SESSION['admin_error'] ?? '';
+        if (isset($_SESSION['admin_msg'])) {
+            $msg = $_SESSION['admin_msg'];
+        } else {
+            $msg = '';
+        }
+        if (isset($_SESSION['admin_error'])) {
+            $error = $_SESSION['admin_error'];
+        } else {
+            $error = '';
+        }
         unset($_SESSION['admin_msg'], $_SESSION['admin_error']);
 
         include_once __DIR__ . '/../view/users/list.php';
@@ -31,14 +51,31 @@ class UserController {
     /**
      * Thêm tài khoản mới
      */
-    public function create() {
+    public function create()
+    {
         $this->checkAdminPermission();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $username = trim($_POST['username'] ?? '');
-            $password = trim($_POST['password'] ?? '');
-            $fullname = trim($_POST['fullname'] ?? '');
-            $role = trim($_POST['role'] ?? 'staff');
+            if (isset($_POST['username'])) {
+                $username = trim($_POST['username']);
+            } else {
+                $username = trim('');
+            }
+            if (isset($_POST['password'])) {
+                $password = trim($_POST['password']);
+            } else {
+                $password = trim('');
+            }
+            if (isset($_POST['fullname'])) {
+                $fullname = trim($_POST['fullname']);
+            } else {
+                $fullname = trim('');
+            }
+            if (isset($_POST['role'])) {
+                $role = trim($_POST['role']);
+            } else {
+                $role = trim('staff');
+            }
 
             $validRoles = ['admin', 'staff', 'kitchen'];
             if (!in_array($role, $validRoles)) {
@@ -63,11 +100,20 @@ class UserController {
     /**
      * Xóa tài khoản
      */
-    public function delete() {
+    public function delete()
+    {
         $this->checkAdminPermission();
 
-        $id = intval($_GET['id'] ?? 0);
-        $currentUserId = $_SESSION['employee']['id'] ?? 0;
+        if (isset($_GET['id'])) {
+            $id = intval($_GET['id']);
+        } else {
+            $id = intval(0);
+        }
+        if (isset($_SESSION['employee']['id'])) {
+            $currentUserId = $_SESSION['employee']['id'];
+        } else {
+            $currentUserId = 0;
+        }
 
         if ($id === $currentUserId) {
             $_SESSION['admin_error'] = 'Bạn không thể tự xóa tài khoản đang đăng nhập!';
@@ -82,12 +128,21 @@ class UserController {
     /**
      * Trang phân quyền vai trò
      */
-    public function roles() {
+    public function roles()
+    {
         $this->checkAdminPermission();
 
         $employees = Employee::getAllEmployees();
-        $msg = $_SESSION['admin_msg'] ?? '';
-        $error = $_SESSION['admin_error'] ?? '';
+        if (isset($_SESSION['admin_msg'])) {
+            $msg = $_SESSION['admin_msg'];
+        } else {
+            $msg = '';
+        }
+        if (isset($_SESSION['admin_error'])) {
+            $error = $_SESSION['admin_error'];
+        } else {
+            $error = '';
+        }
         unset($_SESSION['admin_msg'], $_SESSION['admin_error']);
 
         include_once __DIR__ . '/../view/users/roles.php';
@@ -96,19 +151,33 @@ class UserController {
     /**
      * Cập nhật vai trò phân quyền
      */
-    public function updateRole() {
+    public function updateRole()
+    {
         $this->checkAdminPermission();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $id = intval($_POST['user_id'] ?? 0);
-            $role = trim($_POST['role'] ?? 'staff');
+            if (isset($_POST['user_id'])) {
+                $id = intval($_POST['user_id']);
+            } else {
+                $id = intval(0);
+            }
+            if (isset($_POST['role'])) {
+                $role = trim($_POST['role']);
+            } else {
+                $role = trim('staff');
+            }
             $validRoles = ['admin', 'staff', 'kitchen'];
 
             if ($id > 0 && in_array($role, $validRoles)) {
                 Employee::updateRole($id, $role);
 
                 // Nếu tự cập nhật chính tài khoản đang đăng nhập, đồng bộ lại quyền trong session
-                if ($id === intval($_SESSION['employee']['id'] ?? 0)) {
+                if (isset($_SESSION['employee']['id'])) {
+                    $currentUserId = intval($_SESSION['employee']['id']);
+                } else {
+                    $currentUserId = 0;
+                }
+                if ($id === $currentUserId) {
                     $_SESSION['employee']['role'] = $role;
                 }
 
@@ -119,4 +188,3 @@ class UserController {
         exit;
     }
 }
-?>

@@ -3,11 +3,13 @@ require_once __DIR__ . '/../model/Table.php';
 require_once __DIR__ . '/../model/Order.php';
 require_once __DIR__ . '/../model/Product.php';
 
-class OrderController {
+class OrderController
+{
     /**
      * Hiển thị trang xác nhận giỏ hàng & thanh toán
      */
-    public function index() {
+    public function index()
+    {
         // Lấy danh sách bàn ăn
         $tables = Table::getAllTables();
 
@@ -72,40 +74,37 @@ class OrderController {
             }
         }
         $selectedTable = $currentTable;
+        $orderError = $_SESSION['order_error'] ?? '';
+        unset($_SESSION['order_error']);
 
         include_once __DIR__ . '/../view/order.php';
     }
 
     /**
-     * API Lưu đơn đặt món từ khách hàng vào Database (AJAX POST)
+     * Lưu đơn đặt món từ khách hàng bằng form POST
      */
-    public function submit() {
-        header('Content-Type: application/json; charset=utf-8');
-
+    public function submit()
+    {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            echo json_encode(['success' => false, 'message' => 'Phương thức yêu cầu không hợp lệ!']);
+            header('Location: index.php?pg=order');
             exit;
         }
 
-        // Nhận dữ liệu JSON từ client
-        $input = json_decode(file_get_contents('php://input'), true);
-        if (!$input) {
-            $input = $_POST;
-        }
-
-        $customerName = trim($input['customer_name'] ?? '');
-        $note = trim($input['note'] ?? '');
-        $paymentMethod = trim($input['payment_method'] ?? 'cash');
-        $tableNumber = trim($input['table_number'] ?? ($_SESSION['current_table'] ?? ''));
-        $cartItems = $input['items'] ?? [];
+        $customerName = trim($_POST['customer_name'] ?? '');
+        $note = trim($_POST['note'] ?? '');
+        $paymentMethod = trim($_POST['payment_method'] ?? 'cash');
+        $tableNumber = trim($_POST['table_number'] ?? ($_SESSION['current_table'] ?? ''));
+        $cartItems = $_POST['items'] ?? [];
 
         if (empty($customerName)) {
-            echo json_encode(['success' => false, 'message' => 'Vui lòng nhập họ và tên khách hàng!']);
+            $_SESSION['order_error'] = 'Vui lòng nhập họ và tên khách hàng!';
+            header('Location: index.php?pg=order');
             exit;
         }
 
         if (empty($cartItems)) {
-            echo json_encode(['success' => false, 'message' => 'Giỏ hàng của bạn đang trống!']);
+            $_SESSION['order_error'] = 'Giỏ hàng của bạn đang trống!';
+            header('Location: index.php?pg=order');
             exit;
         }
 
@@ -118,7 +117,8 @@ class OrderController {
             }
             if ($tableObj) {
                 if ($tableObj['status'] === 'occupied') {
-                    echo json_encode(['success' => false, 'message' => 'Bàn hiện tại không khả dụng để đặt món']);
+                    $_SESSION['order_error'] = 'Bàn hiện tại không khả dụng để đặt món!';
+                    header('Location: index.php?pg=order');
                     exit;
                 }
                 $tableId = $tableObj['id'];
@@ -133,11 +133,11 @@ class OrderController {
             $totalAmount += ($price * $qty);
         }
 
-        // Tạo mã đơn hàng độc nhất (vd: CG-6281)
+        // Tạo mã đơn hàng
         $orderCode = 'CG-' . strtoupper(substr(uniqid(), -4));
 
         try {
-            // 1. Tạo đơn hàng trong bảng orders
+            // Tạo đơn hàng
             $orderId = Order::createOrder(
                 $orderCode,
                 $tableId,
@@ -151,7 +151,7 @@ class OrderController {
                 'pending'
             );
 
-            // 2. Thêm từng món vào bảng order_details
+            // Thêm từng món vào chi tiết đơn hàng
             foreach ($cartItems as $item) {
                 $name = $item['name'] ?? 'Món ăn';
                 $price = floatval($item['price'] ?? 0);
@@ -160,7 +160,7 @@ class OrderController {
                 $itemNote = $item['note'] ?? '';
                 $productId = intval($item['id'] ?? 0);
 
-                // Nếu id dạng item_..., tìm product theo tên
+                // Nếu không có ID sản phẩm thì tìm theo tên
                 if ($productId <= 0) {
                     $allProds = Product::getAllProducts();
                     foreach ($allProds as $p) {
@@ -170,17 +170,19 @@ class OrderController {
                         }
                     }
                 }
-                if ($productId <= 0) $productId = 1; // Fallback
+                if ($productId <= 0) {
+                    $productId = 1;
+                }
 
                 Order::addOrderDetail($orderId, $productId, $name, $price, $qty, $subtotal, $itemNote);
             }
 
-            // 3. Cập nhật trạng thái bàn thành occupied (đang dùng) nếu khách ngồi tại bàn
+            // Cập nhật trạng thái bàn nếu khách đặt tại bàn
             if ($tableId) {
                 Table::updateTableStatus($tableId, 'occupied');
             }
 
-            // 4. Lưu thông tin đơn vừa tạo vào session để reload trang không bị mất
+            // Lưu đơn vừa tạo vào session
             $_SESSION['last_order'] = [
                 'order_id' => $orderId,
                 'order_code' => $orderCode,
@@ -192,19 +194,11 @@ class OrderController {
                 'items' => $cartItems
             ];
 
-            echo json_encode([
-                'success' => true,
-                'order_id' => $orderId,
-                'order_code' => $orderCode,
-                'message' => 'Tạo đơn hàng thành công! Đơn hàng đã được chuyển tới quầy bếp.'
-            ]);
+            header('Location: index.php?pg=order');
             exit;
-
         } catch (Exception $e) {
-            echo json_encode([
-                'success' => false,
-                'message' => 'Lỗi lưu đơn hàng: ' . $e->getMessage()
-            ]);
+            $_SESSION['order_error'] = 'Lỗi lưu đơn hàng: ' . $e->getMessage();
+            header('Location: index.php?pg=order');
             exit;
         }
     }
@@ -212,7 +206,8 @@ class OrderController {
     /**
      * Trang theo dõi trạng thái đơn hàng (Web Client)
      */
-    public function status() {
+    public function status()
+    {
         $rawCode = trim($_GET['code'] ?? '');
         $orderCode = ltrim($rawCode, '#');
         $order = null;
@@ -236,4 +231,3 @@ class OrderController {
         include_once __DIR__ . '/../view/order_status.php';
     }
 }
-?>

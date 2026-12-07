@@ -13,26 +13,56 @@ include_once __DIR__ . '/../layouts/header.php';
 <?php if ($currentRole !== 'kitchen'): ?>
     <div class="d-flex flex-wrap gap-2 mb-4" id="orderStatusTabs">
         <?php
-        $currentStatus = $_GET['status'] ?? '';
+        if (isset($_GET['status'])) {
+            $currentStatus = $_GET['status'];
+        } else {
+            $currentStatus = '';
+        }
+        $orderCounts = [];
+        foreach (['total_orders', 'pending_orders', 'preparing_orders', 'served_orders', 'completed_orders', 'cancelled_orders'] as $countKey) {
+            if (isset($stats[$countKey])) {
+                $orderCounts[$countKey] = intval($stats[$countKey]);
+            } else {
+                $orderCounts[$countKey] = 0;
+            }
+        }
         $tabs = [
-            '' => ['label' => 'Tất Cả Đơn', 'count' => intval($stats['total_orders'] ?? 0)],
-            'pending' => ['label' => 'Chờ Xác Nhận', 'count' => intval($stats['pending_orders'] ?? 0), 'badge' => 'bg-warning text-dark'],
-            'preparing' => ['label' => 'Bếp Đang Nấu', 'count' => intval($stats['preparing_orders'] ?? 0), 'badge' => 'bg-info text-dark'],
-            'served' => ['label' => 'Đã Phục Vụ', 'count' => intval($stats['served_orders'] ?? 0), 'badge' => 'bg-primary text-white'],
-            'completed' => ['label' => 'Hoàn Tất', 'count' => intval($stats['completed_orders'] ?? 0), 'badge' => 'bg-success text-white'],
+            '' => ['label' => 'Tất Cả Đơn', 'count' => $orderCounts['total_orders']],
+            'pending' => ['label' => 'Chờ Xác Nhận', 'count' => $orderCounts['pending_orders'], 'badge' => 'bg-warning text-dark'],
+            'preparing' => ['label' => 'Bếp Đang Nấu', 'count' => $orderCounts['preparing_orders'], 'badge' => 'bg-info text-dark'],
+            'served' => ['label' => 'Đã Phục Vụ', 'count' => $orderCounts['served_orders'], 'badge' => 'bg-primary text-white'],
+            'completed' => ['label' => 'Hoàn Tất', 'count' => $orderCounts['completed_orders'], 'badge' => 'bg-success text-white'],
             'cancelled' => [
                 'label' => 'Đã Hủy',
-                'count' => intval($stats['cancelled_orders'] ?? 0),
+                'count' => $orderCounts['cancelled_orders'],
                 'badge' => 'bg-danger text-white'
             ],
         ];
         ?>
         <?php foreach ($tabs as $key => $tab): ?>
             <a
-                href="index.php?act=orders<?= $key !== '' ? '&status=' . $key : '' ?>"
-                class="btn btn-sm <?= $currentStatus === $key ? 'btn-primary' : 'btn-outline-secondary' ?> d-flex align-items-center gap-2">
+                href="index.php?act=orders<?php
+                                            if ($key !== '') {
+                                                echo '&status=' . $key;
+                                            } else {
+                                                echo '';
+                                            }
+                                            ?>"
+                class="btn btn-sm <?php
+                                    if ($currentStatus === $key) {
+                                        echo 'btn-primary';
+                                    } else {
+                                        echo 'btn-outline-secondary';
+                                    }
+                                    ?> d-flex align-items-center gap-2">
                 <span><?= $tab['label'] ?></span>
-                <span class="badge rounded-pill <?= $tab['badge'] ?? 'bg-secondary' ?>">
+                <span class="badge rounded-pill <?php
+                                                if (isset($tab['badge'])) {
+                                                    echo $tab['badge'];
+                                                } else {
+                                                    echo 'bg-secondary';
+                                                }
+                                                ?>">
                     <?= $tab['count'] ?>
                 </span>
             </a>
@@ -46,9 +76,13 @@ include_once __DIR__ . '/../layouts/header.php';
         <div>
             <i class="fas fa-clipboard-list text-primary me-1"></i>
             <strong>
-                <?= $currentRole === 'kitchen'
-                    ? 'Danh Sách Đơn Đang Được Bếp Xử Lý'
-                    : 'Danh Sách Đơn Hàng Tại Bàn' ?>
+                <?php
+                if ($currentRole === 'kitchen') {
+                    echo 'Danh Sách Đơn Đang Được Bếp Xử Lý';
+                } else {
+                    echo 'Danh Sách Đơn Hàng Tại Bàn';
+                }
+                ?>
             </strong>
         </div>
         <div class="d-flex align-items-center gap-2">
@@ -107,7 +141,13 @@ include_once __DIR__ . '/../layouts/header.php';
                             ?>
 
                             <tr
-                                class="order-row <?= $isRecentOrder ? 'table-row-new-order' : '' ?>"
+                                class="order-row <?php
+                                                    if ($isRecentOrder) {
+                                                        echo 'table-row-new-order';
+                                                    } else {
+                                                        echo '';
+                                                    }
+                                                    ?>"
                                 data-order-id="<?= $od['id'] ?>"
                                 data-order-code="<?= Order::formatOrderCode($od['id']) ?>">
 
@@ -133,16 +173,26 @@ include_once __DIR__ . '/../layouts/header.php';
 
                                         <small class="text-muted fst-italic">
                                             <i class="far fa-comment-dots me-1"></i>
-                                            <?= !empty($od['note'])
-                                                ? htmlspecialchars($od['note'])
-                                                : '' ?>
+                                            <?php
+                                            if (!empty($od['note'])) {
+                                                echo htmlspecialchars($od['note']);
+                                            } else {
+                                                echo '';
+                                            }
+                                            ?>
                                         </small>
                                     </td>
 
                                     <!-- 3. VỊ TRÍ / BÀN -->
                                     <td>
                                         <span class="badge bg-secondary px-2 py-1">
-                                            <?= htmlspecialchars($od['table_number'] ?? 'Chưa chọn bàn') ?>
+                                            <?php
+                                            if (isset($od['table_number'])) {
+                                                echo htmlspecialchars($od['table_number']);
+                                            } else {
+                                                echo htmlspecialchars('Chưa chọn bàn');
+                                            }
+                                            ?>
                                         </span>
                                     </td>
 
@@ -219,7 +269,13 @@ include_once __DIR__ . '/../layouts/header.php';
                                     <!-- 3. VỊ TRÍ / BÀN -->
                                     <td>
                                         <span class="badge bg-secondary px-2 py-1">
-                                            <?= htmlspecialchars($od['table_number'] ?? 'Chưa chọn bàn') ?>
+                                            <?php
+                                            if (isset($od['table_number'])) {
+                                                echo htmlspecialchars($od['table_number']);
+                                            } else {
+                                                echo htmlspecialchars('Chưa chọn bàn');
+                                            }
+                                            ?>
                                         </span>
                                     </td>
 
@@ -256,13 +312,24 @@ include_once __DIR__ . '/../layouts/header.php';
                                             class="form-select form-select-sm"
                                             style="min-width: 145px;"
                                             onchange="updateOrderStatus(this, <?= $od['id'] ?>)"
-                                            <?= in_array($currentStatus, ['completed', 'cancelled']) ? 'disabled' : '' ?>>
+                                            <?php
+                                            if (in_array($currentStatus, ['completed', 'cancelled'])) {
+                                                echo 'disabled';
+                                            } else {
+                                                echo '';
+                                            }
+                                            ?>>
 
                                             <?php foreach ($statusOptions as $value => $label): ?>
                                                 <?php
+                                                if (isset($allowedTransitions[$currentStatus])) {
+                                                    $nextStatuses = $allowedTransitions[$currentStatus];
+                                                } else {
+                                                    $nextStatuses = [];
+                                                }
                                                 $disabled = !in_array(
                                                     $value,
-                                                    $allowedTransitions[$currentStatus] ?? []
+                                                    $nextStatuses
                                                 );
 
                                                 if ($value === $currentStatus) {
@@ -272,8 +339,20 @@ include_once __DIR__ . '/../layouts/header.php';
 
                                                 <option
                                                     value="<?= $value ?>"
-                                                    <?= $value === $currentStatus ? 'selected' : '' ?>
-                                                    <?= $disabled ? 'disabled' : '' ?>>
+                                                    <?php
+                                                    if ($value === $currentStatus) {
+                                                        echo 'selected';
+                                                    } else {
+                                                        echo '';
+                                                    }
+                                                    ?>
+                                                    <?php
+                                                    if ($disabled) {
+                                                        echo 'disabled';
+                                                    } else {
+                                                        echo '';
+                                                    }
+                                                    ?>>
                                                     <?= $label ?>
                                                 </option>
                                             <?php endforeach; ?>
@@ -309,7 +388,13 @@ include_once __DIR__ . '/../layouts/header.php';
 
                                             <span class="badge bg-success text-white">
                                                 <i class="fas fa-check-circle me-1"></i>
-                                                Đã thu (<?= $od['payment_method'] === 'bank' ? 'Chuyển khoản' : 'Tiền mặt' ?>)
+                                                Đã thu (<?php
+                                                        if ($od['payment_method'] === 'bank') {
+                                                            echo 'Chuyển khoản';
+                                                        } else {
+                                                            echo 'Tiền mặt';
+                                                        }
+                                                        ?>)
                                             </span>
 
                                         <?php else: ?>
@@ -342,7 +427,13 @@ include_once __DIR__ . '/../layouts/header.php';
                     <?php else: ?>
 
                         <tr>
-                            <td colspan="<?= $currentRole === 'kitchen' ? 5 : 7 ?>" class="p-0 border-0">
+                            <td colspan="<?php
+                                            if ($currentRole === 'kitchen') {
+                                                echo 5;
+                                            } else {
+                                                echo 7;
+                                            }
+                                            ?>" class="p-0 border-0">
                                 <div class="table-empty-state">
                                     <i class="fas fa-clipboard-list text-secondary"></i>
                                     <div class="empty-title">Không tìm thấy đơn hàng nào</div>
@@ -385,9 +476,12 @@ include_once __DIR__ . '/../layouts/header.php';
             return;
         }
 
-        let methodName = method === 'cash' ?
-            'Tiền mặt' :
-            'Chuyển khoản';
+        let methodName;
+        if (method === 'cash') {
+            methodName = 'Tiền mặt';
+        } else {
+            methodName = 'Chuyển khoản';
+        }
 
         if (!confirm('Xác nhận đã nhận thanh toán bằng ' + methodName + '?')) {
             select.selectedIndex = 0;

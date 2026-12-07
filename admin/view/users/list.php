@@ -1,5 +1,10 @@
 <?php
 $pageTitle = "Quản Lý Tài Khoản • Chingu Admin";
+if (isset($_SESSION['employee']['id'])) {
+    $currentEmployeeId = $_SESSION['employee']['id'];
+} else {
+    $currentEmployeeId = 0;
+}
 include_once __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -26,7 +31,13 @@ include_once __DIR__ . '/../layouts/header.php';
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <div>
             <i class="fas fa-users-cog text-primary me-1"></i>
-            <strong>Danh Sách Tài Khoản Nhân Viên (<?= count($employees ?? []) ?> tài khoản)</strong>
+            <strong>Danh Sách Tài Khoản Nhân Viên (<?php
+                                                    if (isset($employees)) {
+                                                        echo count($employees);
+                                                    } else {
+                                                        echo count(([]));
+                                                    }
+                                                    ?> tài khoản)</strong>
         </div>
         <a href="index.php?act=roles" class="btn btn-sm btn-outline-primary">
             <i class="fas fa-user-shield me-1"></i> Bảng Phân Quyền
@@ -81,7 +92,7 @@ include_once __DIR__ . '/../layouts/header.php';
                                         <a href="index.php?act=roles" class="btn btn-sm btn-outline-primary" title="Cập nhật vai trò phân quyền">
                                             <i class="fas fa-user-shield me-1"></i> Phân quyền
                                         </a>
-                                        <?php if ($u['id'] != ($_SESSION['employee']['id'] ?? 0)): ?>
+                                        <?php if ($u['id'] != $currentEmployeeId): ?>
                                             <a href="index.php?act=user-delete&id=<?= $u['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc muốn xóa tài khoản <?= htmlspecialchars($u['username']) ?>?');" title="Xóa tài khoản">
                                                 <i class="fas fa-trash"></i>
                                             </a>

@@ -8,6 +8,11 @@ include_once __DIR__ . '/../layouts/header.php';
     <small class="text-muted">Nhập đầy đủ thông tin để món ăn xuất hiện trên giao diện đặt món của khách</small>
 </div>
 
+<ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="index.php?act=dashboard">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="index.php?act=products">Món Ăn</a></li>
+    <li class="breadcrumb-item active">Thêm Mới</li>
+</ol>
 
 <?php if (!empty($error)): ?>
     <div class="alert alert-danger py-2 rounded mb-3" style="max-width: 850px;">
@@ -70,7 +75,8 @@ include_once __DIR__ . '/../layouts/header.php';
                 <!-- Tải lên hình ảnh -->
                 <div class="col-12">
                     <label for="image" class="form-label fw-bold">Hình Ảnh Món Ăn</label>
-                    <input type="file" class="form-control" id="image" name="image_file" accept="image/*" /> <small class="text-muted">Định dạng hỗ trợ: JPG, JPEG, PNG, WEBP (Tối đa 5MB)</small>
+                    <input type="file" class="form-control" id="image_file" name="image_file" accept="image/*" />
+                    <small class="text-muted">Định dạng hỗ trợ: JPG, JPEG, PNG, WEBP (Tối đa 5MB)</small>
                 </div>
 
                 <!-- Mô tả món -->

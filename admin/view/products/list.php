@@ -28,7 +28,13 @@ include_once __DIR__ . '/../layouts/header.php';
                         name="keyword"
                         class="form-control"
                         placeholder="Tìm món theo tên hoặc tiếng Hàn..."
-                        value="<?= htmlspecialchars($keyword ?? '') ?>"
+                        value="<?php
+                                if (isset($keyword)) {
+                                    echo htmlspecialchars($keyword);
+                                } else {
+                                    echo htmlspecialchars('');
+                                }
+                                ?>"
                         autocomplete="off" />
                     <button type="button" class="btn btn-outline-secondary" id="btnClearSearch" title="Xóa tìm kiếm" style="display: none;">
                         <i class="fas fa-times"></i>
@@ -40,7 +46,13 @@ include_once __DIR__ . '/../layouts/header.php';
                 <select name="cat" id="productCatSelect" class="form-select">
                     <option value="">-- Tất cả danh mục món --</option>
                     <?php foreach ($categories as $c): ?>
-                        <option value="<?= htmlspecialchars($c['name']) ?>" <?= (isset($categoryId) && $categoryId == $c['id']) ? 'selected' : '' ?>>
+                        <option value="<?= htmlspecialchars($c['name']) ?>" <?php
+                                                                            if ((isset($categoryId) && $categoryId == $c['id'])) {
+                                                                                echo 'selected';
+                                                                            } else {
+                                                                                echo '';
+                                                                            }
+                                                                            ?>>
                             <?= htmlspecialchars($c['name']) ?>
                         </option>
                     <?php endforeach; ?>
@@ -60,7 +72,13 @@ include_once __DIR__ . '/../layouts/header.php';
 <div class="card mb-4 shadow-sm">
     <div class="card-header bg-white">
         <i class="fas fa-utensils text-primary me-1"></i>
-        <strong>Danh Sách Toàn Bộ Món Ăn (<?= count($products ?? []) ?> món)</strong>
+        <strong>Danh Sách Toàn Bộ Món Ăn (<?php
+                                            if (isset($products)) {
+                                                echo count($products);
+                                            } else {
+                                                echo count(([]));
+                                            }
+                                            ?> món)</strong>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -86,14 +104,20 @@ include_once __DIR__ . '/../layouts/header.php';
                                 </td>
                                 <td class="text-center">
                                     <img
-                                        src="<?= !empty($prod['image'])
-                                                    ? (
+                                        src="<?php
+                                                if (!empty($prod['image'])) {
+                                                    if (
                                                         strpos($prod['image'], 'http://') === 0 ||
                                                         strpos($prod['image'], 'https://') === 0
-                                                        ? htmlspecialchars($prod['image'])
-                                                        : '../' . htmlspecialchars($prod['image'])
-                                                    )
-                                                    : '../public/assets/images/dia.png' ?>"
+                                                    ) {
+                                                        echo htmlspecialchars($prod['image']);
+                                                    } else {
+                                                        echo '../' . htmlspecialchars($prod['image']);
+                                                    }
+                                                } else {
+                                                    echo '../public/assets/images/dia.png';
+                                                }
+                                                ?>"
                                         alt="<?= htmlspecialchars($prod['name']) ?>"
                                         class="admin-prod-thumb" />
                                 </td>
@@ -103,7 +127,13 @@ include_once __DIR__ . '/../layouts/header.php';
                                         <small class="text-danger fw-semibold font-monospace"><?= htmlspecialchars($prod['korean_name']) ?></small>
                                     <?php endif; ?>
                                     <div class="text-muted small text-truncate mt-1" style="max-width: 280px;">
-                                        <?= htmlspecialchars($prod['description'] ?? '') ?>
+                                        <?php
+                                        if (isset($prod['description'])) {
+                                            echo htmlspecialchars($prod['description']);
+                                        } else {
+                                            echo htmlspecialchars('');
+                                        }
+                                        ?>
                                     </div>
                                 </td>
                                 <td>
@@ -165,11 +195,25 @@ include_once __DIR__ . '/../layouts/header.php';
         const resetBtn = document.getElementById('btnResetProductFilter');
 
         function applyLiveFilter() {
-            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
-            const selectedCat = catSelect ? catSelect.value.trim().toLowerCase() : '';
+            let keyword;
+            if (searchInput) {
+                keyword = searchInput.value.trim().toLowerCase();
+            } else {
+                keyword = '';
+            }
+            let selectedCat;
+            if (catSelect) {
+                selectedCat = catSelect.value.trim().toLowerCase();
+            } else {
+                selectedCat = '';
+            }
 
             if (clearBtn) {
-                clearBtn.style.display = keyword ? 'inline-block' : 'none';
+                if (keyword) {
+                    clearBtn.style.display = 'inline-block';
+                } else {
+                    clearBtn.style.display = 'none';
+                }
             }
 
             // Tích hợp tìm kiếm trực tiếp với Simple-DataTables
@@ -177,7 +221,11 @@ include_once __DIR__ . '/../layouts/header.php';
             if (datatableInput) {
                 let term = keyword;
                 if (selectedCat) {
-                    term = term ? (term + ' ' + selectedCat) : selectedCat;
+                    if (term) {
+                        term = term + ' ' + selectedCat;
+                    } else {
+                        term = selectedCat;
+                    }
                 }
                 datatableInput.value = term;
                 datatableInput.dispatchEvent(new Event('input', {
@@ -186,7 +234,11 @@ include_once __DIR__ . '/../layouts/header.php';
             } else if (window.adminDataTable && typeof window.adminDataTable.search === 'function') {
                 let term = keyword;
                 if (selectedCat) {
-                    term = term ? (term + ' ' + selectedCat) : selectedCat;
+                    if (term) {
+                        term = term + ' ' + selectedCat;
+                    } else {
+                        term = selectedCat;
+                    }
                 }
                 window.adminDataTable.search(term);
             }
@@ -197,7 +249,12 @@ include_once __DIR__ . '/../layouts/header.php';
                 if (row.cells.length <= 1) return;
                 const text = row.innerText.toLowerCase();
                 const catCell = row.querySelector('td:nth-child(3)');
-                const catText = catCell ? catCell.innerText.toLowerCase() : '';
+                let catText;
+                if (catCell) {
+                    catText = catCell.innerText.toLowerCase();
+                } else {
+                    catText = '';
+                }
 
                 const matchKeyword = !keyword || text.includes(keyword);
                 const matchCat = !selectedCat || catText.includes(selectedCat);

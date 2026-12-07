@@ -8,6 +8,11 @@ include_once __DIR__ . '/../layouts/header.php';
     <small class="text-muted">Cập nhật thông tin phân loại thực đơn</small>
 </div>
 
+<ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="index.php?act=dashboard">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="index.php?act=categories">Danh Mục</a></li>
+    <li class="breadcrumb-item active">Sửa #<?= $category['id'] ?></li>
+</ol>
 
 <div class="card mb-4 shadow-sm" style="max-width: 680px;">
     <div class="card-header bg-white">
@@ -15,7 +20,7 @@ include_once __DIR__ . '/../layouts/header.php';
         <strong>Cập Nhật Thông Tin Danh Mục</strong>
     </div>
     <div class="card-body">
-        <form action="index.php?act=category-edit&id=<?= $category['id'] ?>" method="POST">
+        <form action="index.php?act=category-update&id=<?= $category['id'] ?>" method="POST">
             <div class="mb-3">
                 <label for="name" class="form-label fw-bold">Tên Danh Mục <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" id="name" name="name" value="<?= htmlspecialchars($category['name']) ?>" required />

@@ -8,6 +8,12 @@ include_once __DIR__ . '/../layouts/header.php';
     <small class="text-muted">Cập nhật thông tin giá tiền, hình ảnh và trạng thái món ăn</small>
 </div>
 
+<ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="index.php?act=dashboard">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="index.php?act=products">Món Ăn</a></li>
+    <li class="breadcrumb-item active">Chỉnh Sửa #<?= $product['id'] ?></li>
+</ol>
+
 <?php if (!empty($error)): ?>
     <div class="alert alert-danger py-2 rounded mb-3" style="max-width: 850px;">
         <i class="fas fa-exclamation-triangle me-1"></i> <?= htmlspecialchars($error) ?>
@@ -72,19 +78,12 @@ include_once __DIR__ . '/../layouts/header.php';
                     <label class="form-label fw-bold d-block">Hình Ảnh Món Ăn</label>
                     <?php if (!empty($product['image'])): ?>
                         <div class="mb-2">
-                            <img
-                                src="<?= (
-                                            strpos($product['image'], 'http://') === 0 ||
-                                            strpos($product['image'], 'https://') === 0
-                                        )
-                                            ? htmlspecialchars($product['image'])
-                                            : '../' . htmlspecialchars($product['image']) ?>"
-                                alt="Ảnh hiện tại"
-                                class="admin-prod-thumb"
-                                style="width: 70px; height: 70px;" /> <small class="text-muted ms-2">(Ảnh hiện tại)</small>
+                            <img src="../<?= htmlspecialchars($product['image']) ?>" alt="Ảnh hiện tại" class="admin-prod-thumb" style="width: 70px; height: 70px;" />
+                            <small class="text-muted ms-2">(Ảnh hiện tại)</small>
                         </div>
                     <?php endif; ?>
-                    <input type="file" class="form-control" id="image" name="image_file" accept="image/*" /> <small class="text-muted">Chọn tệp ảnh mới nếu muốn thay đổi ảnh đại diện món ăn</small>
+                    <input type="file" class="form-control" id="image" name="image_file" accept="image/*" />
+                    <small class="text-muted">Chọn tệp ảnh mới nếu muốn thay đổi ảnh đại diện món ăn</small>
                 </div>
 
                 <!-- Mô tả món -->

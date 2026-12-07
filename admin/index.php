@@ -52,11 +52,19 @@ $rolePermissions = [
     'admin' => ['*'],
     'staff' => [
         'dashboard',
-        'orders', 'order-detail', 'order-status-update', 'order-payment-update',
-        'tables', 'table-create', 'table-status', 'table-qr'
+        'orders',
+        'order-detail',
+        'order-status-update',
+        'order-payment-update',
+        'tables',
+        'table-create',
+        'table-status',
+        'table-qr'
     ],
     'kitchen' => [
-        'orders', 'order-detail', 'order-status-update'
+        'orders',
+        'order-detail',
+        'order-status-update'
     ]
 ];
 
@@ -84,8 +92,14 @@ switch ($act) {
     case 'category-create':
         $categoryController->create();
         break;
+    case 'category-store':
+        $categoryController->store();
+        break;
     case 'category-edit':
         $categoryController->edit();
+        break;
+    case 'category-update':
+        $categoryController->update();
         break;
     case 'category-delete':
         $categoryController->delete();
@@ -168,4 +182,3 @@ switch ($act) {
         $dashboardController->index();
         break;
 }
-?>

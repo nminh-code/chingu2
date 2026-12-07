@@ -8,6 +8,11 @@ include_once __DIR__ . '/../layouts/header.php';
     <small class="text-muted">Tạo mới phân loại món ăn cho thực đơn nhà hàng</small>
 </div>
 
+<ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="index.php?act=dashboard">Dashboard</a></li>
+    <li class="breadcrumb-item"><a href="index.php?act=categories">Danh Mục</a></li>
+    <li class="breadcrumb-item active">Thêm Mới</li>
+</ol>
 
 <div class="card mb-4 shadow-sm" style="max-width: 680px;">
     <div class="card-header bg-white">
@@ -15,7 +20,7 @@ include_once __DIR__ . '/../layouts/header.php';
         <strong>Biểu Mẫu Danh Mục Món Ăn</strong>
     </div>
     <div class="card-body">
-        <form action="index.php?act=category-create" method="POST">
+        <form action="index.php?act=category-store" method="POST">
             <div class="mb-3">
                 <label for="name" class="form-label fw-bold">Tên Danh Mục <span class="text-danger">*</span></label>
                 <input type="text" class="form-control" id="name" name="name" placeholder="Ví dụ: Lẩu Hàn Quốc, Món Khai Vị..." required autofocus />

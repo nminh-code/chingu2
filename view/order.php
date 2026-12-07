@@ -145,6 +145,11 @@
        3. NỘI DUNG CHÍNH: XÁC NHẬN ĐƠN & THANH TOÁN
        ========================================================================= -->
   <main class="order-page-wrapper <?= $hasLastOrder ? 'order-success-mode' : 'py-4 py-lg-5' ?>" id="orderPageWrapper">
+    <?php if (!empty($orderError)): ?>
+      <div class="container mt-3">
+        <div class="alert alert-danger" role="alert"><?= htmlspecialchars($orderError) ?></div>
+      </div>
+    <?php endif; ?>
     <div class="container">
 
       <!-- =====================================================================
@@ -155,14 +160,8 @@
           <i class="bi bi-check-lg text-success"></i>
         </div>
         <h3 class="text-white fw-bold mb-1">Tạo Đơn Hàng Thành Công!</h3>
-        <p class="text-warning fw-bold order-code-title">
-          Mã đơn:
-          <span id="confirmedOrderCode">
-            <?= !empty($lastOrder['id'])
-              ? Order::formatOrderCode($lastOrder['id'])
-              : 'CG01' ?>
-          </span>
-        </p>
+        <p class="text-warning fw-bold order-code-title">Mã đơn: <span id="confirmedOrderCode">#<?= htmlspecialchars($lastOrder['order_code'] ?? 'CG-8821') ?></span></p>
+
         <div class="order-summary-box text-start p-3">
           <div class="d-flex justify-content-between text-white-50 small info-row">
             <span>Khách hàng:</span>
@@ -366,6 +365,15 @@
 
     </div>
   </main>
+
+  <!-- Form gửi đơn hàng bằng PHP POST -->
+  <form id="orderSubmitForm" action="index.php?pg=order-submit" method="POST" class="d-none">
+    <input type="hidden" name="customer_name" id="postCustomerName" />
+    <input type="hidden" name="table_number" id="postTableNumber" />
+    <input type="hidden" name="note" id="postOrderNote" />
+    <input type="hidden" name="payment_method" id="postPaymentMethod" />
+    <div id="postOrderItems"></div>
+  </form>
 
   <!-- =========================================================================
        THANH CHÂN TRANG ĐẶT MÓN (HAI HÀNG: HÀNG TRÊN TỔNG THANH TOÁN, HÀNG DƯỚI NÚT ĐẶT MÓN NGAY KO KÈM ICON)
@@ -609,14 +617,13 @@
         });
       }
 
-      // Hàm xử lý đặt món khi bấm nút Đặt Món Ngay ở chân trang
+      // Hàm gửi đơn hàng bằng form POST
       function handlePlaceOrder() {
         if (!cart || cart.length === 0) {
           alert("Giỏ hàng của bạn đang trống!");
           return;
         }
 
-        // Validate ô input họ tên khách hàng
         const custNameVal = custNameInput ? custNameInput.value.trim() : "";
         if (!custNameVal) {
           if (custNameInput) {
@@ -628,117 +635,40 @@
             });
           }
           return;
-        } else {
-          if (custNameInput) {
-            custNameInput.classList.remove("is-invalid");
+        }
+
+        if (custNameInput) {
+          custNameInput.classList.remove("is-invalid");
+        }
+
+        const orderForm = document.getElementById("orderSubmitForm");
+        const postOrderItems = document.getElementById("postOrderItems");
+
+        document.getElementById("postCustomerName").value = custNameVal;
+        document.getElementById("postTableNumber").value = document.getElementById("orderTableNumber").value.trim();
+        document.getElementById("postOrderNote").value = document.getElementById("custOrderNote").value.trim();
+        document.getElementById("postPaymentMethod").value = selectedPaymentMethod;
+
+        // Tạo các ô dữ liệu món ăn để PHP nhận được mảng items
+        postOrderItems.textContent = "";
+        let fields = ["id", "name", "price", "qty", "note"];
+
+        for (let i = 0; i < cart.length; i++) {
+          for (let j = 0; j < fields.length; j++) {
+            let input = document.createElement("input");
+            input.type = "hidden";
+            input.name = "items[" + i + "][" + fields[j] + "]";
+            input.value = cart[i][fields[j]] || "";
+            postOrderItems.appendChild(input);
           }
         }
 
-        const custName = custNameVal;
-        const custNote = document.getElementById("custOrderNote")?.value.trim() || "Không có ghi chú";
-        const tableNumberVal = document.getElementById("orderTableNumber")?.value.trim() || "";
-        const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-
-        // Vô hiệu hóa nút trong khi gửi request
         if (btnPlaceOrderBottom) {
           btnPlaceOrderBottom.disabled = true;
           btnPlaceOrderBottom.textContent = "Đang xử lý đơn...";
         }
 
-        // Gửi dữ liệu đơn hàng lên máy chủ (lưu vào database)
-        fetch("index.php?pg=order-submit", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              customer_name: custName,
-              table_number: tableNumberVal,
-              note: custNote,
-              payment_method: selectedPaymentMethod,
-              items: cart
-            })
-          })
-          .then(res => res.json())
-          .then(data => {
-            if (btnPlaceOrderBottom) {
-              btnPlaceOrderBottom.disabled = false;
-              btnPlaceOrderBottom.textContent = "Đặt Món Ngay";
-            }
-
-            const finalOrderCode = (data && data.order_code) ? data.order_code : orderCode;
-            confirmedOrderTrackingCode = finalOrderCode;
-            if (btnViewOrderStatus) {
-              btnViewOrderStatus.href = "index.php?pg=order-status&code=" + encodeURIComponent(finalOrderCode);
-            }
-
-            // Điền thông tin vào Modal xác nhận thành công
-            document.getElementById("confirmedOrderCode").textContent = `#${finalOrderCode}`;
-            document.getElementById("modalCustName").textContent = custName;
-            const modalTableEl = document.getElementById("modalTableNumber");
-            if (modalTableEl) {
-              modalTableEl.textContent = tableNumberVal || "Chưa chọn bàn";
-            }
-            document.getElementById("modalCustNote").textContent = custNote;
-            document.getElementById("modalPaymentMethod").textContent = selectedPaymentMethod === "cash" ? "Tiền Mặt" : "Chuyển Khoản Ngân Hàng";
-            document.getElementById("modalPaymentMethod").className = selectedPaymentMethod === "cash" ? "badge bg-warning text-dark" : "badge bg-info text-dark";
-            document.getElementById("modalGrandTotal").textContent = formatMoney(totalPrice);
-
-            // Liệt kê món trong Modal
-            const modalList = document.getElementById("modalOrderItemsList");
-            if (modalList) {
-              let itemsHtml = "";
-              cart.forEach((item) => {
-                itemsHtml += `
-                  <div class="d-flex justify-content-between text-white-50 py-1">
-                    <span>${item.name} <strong class="text-white">x${item.qty}</strong></span>
-                    <span class="text-warning">${formatMoney(item.price * item.qty)}</span>
-                  </div>
-                `;
-              });
-              modalList.innerHTML = itemsHtml;
-            }
-
-            // Ẩn hero banner, form giỏ hàng và thanh chân trang
-            const heroBanner = document.getElementById("orderHeroBanner");
-            if (heroBanner) heroBanner.classList.add("d-none");
-
-            if (orderContentWrap) orderContentWrap.classList.add("d-none");
-            if (orderEmptyState) orderEmptyState.classList.add("d-none");
-            if (orderBottomFooterBar) orderBottomFooterBar.classList.add("d-none");
-
-            // Hiển thị màn hình thành công full màn hình bên trong body
-            const successScreen = document.getElementById("orderSuccessScreen");
-            if (successScreen) {
-              successScreen.classList.remove("d-none");
-            }
-
-            // Gỡ khoảng trống đệm chân trang của body & chuyển wrapper sang chế độ compact
-            document.body.classList.add("order-success-mode");
-            document.body.style.paddingBottom = "0px";
-            const pageWrapper = document.getElementById("orderPageWrapper");
-            if (pageWrapper) {
-              pageWrapper.classList.add("order-success-mode");
-              pageWrapper.classList.remove("py-4", "py-lg-5");
-            }
-
-            // Cuộn mượt lên đầu trang
-            window.scrollTo({
-              top: 0,
-              behavior: "smooth"
-            });
-
-            // Xóa sạch giỏ hàng trong localStorage
-            localStorage.removeItem("chingu_cart");
-            cart = [];
-          })
-          .catch(err => {
-            if (btnPlaceOrderBottom) {
-              btnPlaceOrderBottom.disabled = false;
-              btnPlaceOrderBottom.textContent = "Đặt Món Ngay";
-            }
-            alert("Có lỗi kết nối máy chủ khi lưu đơn. Vui lòng thử lại!");
-          });
+        orderForm.submit();
       }
 
       // Bấm nút Đặt Món Ngay ở thanh chân trang
@@ -764,6 +694,11 @@
         if (btnEmptyMenu) {
           btnEmptyMenu.href = "index.php?pg=menu&table=" + encodeURIComponent(tableParam);
         }
+      }
+
+      // Xóa giỏ hàng sau khi PHP đã lưu đơn thành công
+      if (<?= $hasLastOrder ? 'true' : 'false' ?>) {
+        localStorage.removeItem("chingu_cart");
       }
 
       // Khởi chạy khi load trang

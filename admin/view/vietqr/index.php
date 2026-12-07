@@ -3,7 +3,11 @@ $pageTitle = "Chỉnh Sửa Cấu Hình VietQR • Chingu Admin";
 include_once __DIR__ . '/../layouts/header.php';
 
 $previewAmount = 289000;
-$previewAddInfo = ($config['prefix'] ?? 'CG') . ' DEMO123';
+if (isset($config['prefix'])) {
+    $previewAddInfo = ($config['prefix']) . ' DEMO123';
+} else {
+    $previewAddInfo = ('CG') . ' DEMO123';
+}
 $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['account_no']}-{$config['template']}.png?amount={$previewAmount}&addInfo=" . urlencode($previewAddInfo) . "&accountName=" . urlencode($config['account_name']);
 ?>
 
@@ -35,7 +39,13 @@ $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['accoun
                         <label class="form-label fw-bold small text-muted">Ngân Hàng Thụ Hưởng <span class="text-danger">*</span></label>
                         <select name="bank_id" id="bankSelect" class="form-select" required>
                             <?php foreach ($banks as $b): ?>
-                                <option value="<?= $b['id'] ?>" data-name="<?= htmlspecialchars($b['name']) ?>" <?= ($config['bank_id'] === $b['id']) ? 'selected' : '' ?>>
+                                <option value="<?= $b['id'] ?>" data-name="<?= htmlspecialchars($b['name']) ?>" <?php
+                                                                                                                if (($config['bank_id'] === $b['id'])) {
+                                                                                                                    echo 'selected';
+                                                                                                                } else {
+                                                                                                                    echo '';
+                                                                                                                }
+                                                                                                                ?>>
                                     <?= htmlspecialchars($b['name']) ?> (<?= $b['id'] ?>)
                                 </option>
                             <?php endforeach; ?>
@@ -73,10 +83,34 @@ $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['accoun
                         <div class="col-md-6">
                             <label class="form-label fw-bold small text-muted">Mẫu Giao Diện VietQR</label>
                             <select name="template" id="templateSelect" class="form-select">
-                                <option value="compact2" <?= ($config['template'] === 'compact2') ? 'selected' : '' ?>>Mẫu Compact 2 (Kèm khung logo và thông tin chi tiết)</option>
-                                <option value="compact" <?= ($config['template'] === 'compact') ? 'selected' : '' ?>>Mẫu Compact (Gọn nhẹ tiêu chuẩn)</option>
-                                <option value="qr_only" <?= ($config['template'] === 'qr_only') ? 'selected' : '' ?>>Chỉ Mã QR (Không kèm khung)</option>
-                                <option value="print" <?= ($config['template'] === 'print') ? 'selected' : '' ?>>Mẫu In Ấn (Độ nét cao để in tại bàn)</option>
+                                <option value="compact2" <?php
+                                                            if (($config['template'] === 'compact2')) {
+                                                                echo 'selected';
+                                                            } else {
+                                                                echo '';
+                                                            }
+                                                            ?>>Mẫu Compact 2 (Kèm khung logo và thông tin chi tiết)</option>
+                                <option value="compact" <?php
+                                                        if (($config['template'] === 'compact')) {
+                                                            echo 'selected';
+                                                        } else {
+                                                            echo '';
+                                                        }
+                                                        ?>>Mẫu Compact (Gọn nhẹ tiêu chuẩn)</option>
+                                <option value="qr_only" <?php
+                                                        if (($config['template'] === 'qr_only')) {
+                                                            echo 'selected';
+                                                        } else {
+                                                            echo '';
+                                                        }
+                                                        ?>>Chỉ Mã QR (Không kèm khung)</option>
+                                <option value="print" <?php
+                                                        if (($config['template'] === 'print')) {
+                                                            echo 'selected';
+                                                        } else {
+                                                            echo '';
+                                                        }
+                                                        ?>>Mẫu In Ấn (Độ nét cao để in tại bàn)</option>
                             </select>
                         </div>
 
@@ -88,9 +122,21 @@ $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['accoun
                                 id="prefixInput"
                                 class="form-control text-uppercase font-monospace"
                                 placeholder="Ví dụ: CG"
-                                value="<?= htmlspecialchars($config['prefix'] ?? 'CG') ?>"
+                                value="<?php
+                                        if (isset($config['prefix'])) {
+                                            echo htmlspecialchars($config['prefix']);
+                                        } else {
+                                            echo htmlspecialchars('CG');
+                                        }
+                                        ?>"
                                 maxlength="10" />
-                            <small class="text-muted">Hệ thống sẽ tự ghép thành: <strong><?= htmlspecialchars($config['prefix'] ?? 'CG') ?> [Mã_Đơn]</strong>.</small>
+                            <small class="text-muted">Hệ thống sẽ tự ghép thành: <strong><?php
+                                                                                            if (isset($config['prefix'])) {
+                                                                                                echo htmlspecialchars($config['prefix']);
+                                                                                            } else {
+                                                                                                echo htmlspecialchars('CG');
+                                                                                            }
+                                                                                            ?> [Mã_Đơn]</strong>.</small>
                         </div>
                     </div>
 
@@ -168,14 +214,51 @@ $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['accoun
         let updateTimer = null;
 
         function updateLivePreview() {
-            const bankId = bankSelect ? bankSelect.value : 'MB';
-            const selectedOption = bankSelect ? bankSelect.options[bankSelect.selectedIndex] : null;
-            const bankName = selectedOption ? (selectedOption.getAttribute('data-name') || selectedOption.text) : bankId;
-            const accountNo = accountNoInput ? accountNoInput.value.trim() : '0987654321';
-            const accountName = accountNameInput ? accountNameInput.value.trim().toUpperCase() : 'CHINGU RESTAURANT';
-            const template = templateSelect ? templateSelect.value : 'compact2';
-            const prefix = prefixInput ? prefixInput.value.trim().toUpperCase() : 'CG';
-            const demoContent = (prefix ? prefix + ' ' : '') + 'DEMO123';
+            let bankId;
+            let selectedOption;
+            if (bankSelect) {
+                bankId = bankSelect.value;
+                selectedOption = bankSelect.options[bankSelect.selectedIndex];
+            } else {
+                bankId = 'MB';
+                selectedOption = null;
+            }
+            let bankName;
+            if (selectedOption) {
+                bankName = selectedOption.getAttribute('data-name') || selectedOption.text;
+            } else {
+                bankName = bankId;
+            }
+            let accountNo;
+            if (accountNoInput) {
+                accountNo = accountNoInput.value.trim();
+            } else {
+                accountNo = '0987654321';
+            }
+            let accountName;
+            if (accountNameInput) {
+                accountName = accountNameInput.value.trim().toUpperCase();
+            } else {
+                accountName = 'CHINGU RESTAURANT';
+            }
+            let template;
+            if (templateSelect) {
+                template = templateSelect.value;
+            } else {
+                template = 'compact2';
+            }
+            let prefix;
+            if (prefixInput) {
+                prefix = prefixInput.value.trim().toUpperCase();
+            } else {
+                prefix = 'CG';
+            }
+            let demoContent;
+            if (prefix) {
+                demoContent = prefix + ' DEMO123';
+            } else {
+                demoContent = 'DEMO123';
+            }
 
             // Cập nhật text tóm tắt
             if (previewBankText) previewBankText.textContent = bankName;
