@@ -155,61 +155,6 @@
       <!-- =====================================================================
            MÀN HÌNH HOÀN TẤT ĐẶT MÓN THÀNH CÔNG (HIỂN THỊ THẲNG VÀO NỀN WEB)
            ===================================================================== -->
-      <div id="orderSuccessScreen" class="<?= $hasLastOrder ? '' : 'd-none' ?> mx-auto text-center px-3" style="max-width: 440px;">
-        <div class="order-success-icon mx-auto mb-2">
-          <i class="bi bi-check-lg text-success"></i>
-        </div>
-        <h3 class="text-white fw-bold mb-1">Tạo Đơn Hàng Thành Công!</h3>
-        <p class="text-warning fw-bold order-code-title">Mã đơn: <span id="confirmedOrderCode">#<?= htmlspecialchars($lastOrder['order_code'] ?? 'CG-8821') ?></span></p>
-
-        <div class="order-summary-box text-start p-3">
-          <div class="d-flex justify-content-between text-white-50 small info-row">
-            <span>Khách hàng:</span>
-            <strong class="text-white" id="modalCustName"><?= htmlspecialchars($lastOrder['customer_name'] ?? '--') ?></strong>
-          </div>
-          <div class="d-flex justify-content-between text-white-50 small info-row">
-            <span>Bàn phục vụ:</span>
-            <strong class="text-warning fw-bold" id="modalTableNumber"><?= htmlspecialchars(!empty($lastOrder['table_number']) ? $lastOrder['table_number'] : (!empty($currentTable) ? $currentTable : 'Chưa chọn bàn')) ?></strong>
-          </div>
-          <div class="d-flex justify-content-between text-white-50 small info-row">
-            <span>Ghi chú:</span>
-            <strong class="text-white" id="modalCustNote"><?= htmlspecialchars(!empty($lastOrder['note']) ? $lastOrder['note'] : 'Không có ghi chú') ?></strong>
-          </div>
-          <div class="d-flex justify-content-between text-white-50 small info-row align-items-center">
-            <span>Hình thức thanh toán:</span>
-            <span class="badge <?= ($lastOrder['payment_method'] ?? 'cash') === 'cash' ? 'bg-warning text-dark' : 'bg-info text-dark' ?> rounded-pill px-3 py-1" id="modalPaymentMethod">
-              <?= ($lastOrder['payment_method'] ?? 'cash') === 'cash' ? 'Tiền Mặt' : 'Chuyển Khoản Ngân Hàng' ?>
-            </span>
-          </div>
-          <hr class="border-secondary border-opacity-25" />
-          <div class="text-white-50 small mb-1 fw-semibold">Danh sách món:</div>
-          <div id="modalOrderItemsList" class="small">
-            <?php if (!empty($lastOrder['items'])): ?>
-              <?php foreach ($lastOrder['items'] as $it): ?>
-                <div class="d-flex justify-content-between text-white-50 py-1">
-                  <span><?= htmlspecialchars($it['name'] ?? $it['product_name'] ?? '') ?> <strong class="text-white">x<?= intval($it['qty'] ?? $it['quantity'] ?? 1) ?></strong></span>
-                  <span class="text-warning"><?= number_format(($it['price'] ?? $it['unit_price'] ?? 0) * ($it['qty'] ?? $it['quantity'] ?? 1), 0, ',', '.') ?> đ</span>
-                </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </div>
-          <hr class="border-secondary border-opacity-25" />
-          <div class="d-flex justify-content-between align-items-center pt-1">
-            <span class="text-white fw-bold">Tổng thanh toán:</span>
-            <span class="text-warning fw-bold fs-5" id="modalGrandTotal"><?= number_format($lastOrder['total_amount'] ?? 0, 0, ',', '.') ?> đ</span>
-          </div>
-        </div>
-
-        <p class="text-white-50 small order-desc-note">
-          Bếp Chingu đã tạo đơn thành công, quý khách vui lòng bấm "Xem trạng thái" để tiến hành thanh toán.
-        </p>
-
-        <div class="d-flex justify-content-center">
-          <a href="index.php?pg=order-status<?= !empty($lastOrder['order_code']) ? '&code=' . urlencode($lastOrder['order_code']) : '' ?>" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold w-100 btn-view-status text-center text-decoration-none" id="btnViewOrderStatus">
-            Xem Trạng Thái
-          </a>
-        </div>
-      </div>
 
       <!-- GIAO DIỆN KHI GIỎ HÀNG TRỐNG -->
       <div id="orderEmptyState" class="order-box-card text-center py-5 d-none">
@@ -282,17 +227,13 @@
               <!-- 1. Họ và tên khách hàng -->
               <div class="col-12">
                 <label for="custName" class="form-label text-white-50 small mb-1">
-                  Họ và tên khách hàng <span class="text-danger">*</span>
+                  Họ và tên khách hàng (không bắt buộc)
                 </label>
                 <input
                   type="text"
                   class="form-control form-control-custom"
                   id="custName"
-                  placeholder="Nhập họ và tên của bạn..."
-                  required />
-                <div class="invalid-feedback text-danger small mt-1">
-                  Vui lòng nhập họ và tên khách hàng trước khi đặt món.
-                </div>
+                  placeholder="Nhập họ và tên của bạn..." />
               </div>
 
               <!-- 2. Bàn đang đặt món (dạng input không thể chỉnh sửa) -->
@@ -625,17 +566,6 @@
         }
 
         const custNameVal = custNameInput ? custNameInput.value.trim() : "";
-        if (!custNameVal) {
-          if (custNameInput) {
-            custNameInput.classList.add("is-invalid");
-            custNameInput.focus();
-            custNameInput.scrollIntoView({
-              behavior: "smooth",
-              block: "center"
-            });
-          }
-          return;
-        }
 
         if (custNameInput) {
           custNameInput.classList.remove("is-invalid");

@@ -556,7 +556,18 @@
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="public/js/main.js"></script>
-
+  <?php
+  if (
+    !empty($order) &&
+    isset($_SESSION['last_order']['order_code']) &&
+    $_SESSION['last_order']['order_code'] === $order['order_code']
+  ):
+    unset($_SESSION['last_order']);
+  ?>
+    <script>
+      localStorage.removeItem("chingu_cart");
+    </script>
+  <?php endif; ?>
   <script>
     // Trạng thái tự động làm mới & flyout thanh toán
     let timeLeft = 15;

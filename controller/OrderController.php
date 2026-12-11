@@ -61,18 +61,6 @@ class OrderController
             }
         }
 
-        // Nếu bàn đang phục vụ nhưng KHÔNG PHẢI do vừa tạo đơn hiện tại này -> mới chuyển hướng về menu
-        if (!empty($currentTable)) {
-            $tableCheck = Table::getTableByNumber($currentTable);
-            if ($tableCheck && $tableCheck['status'] === 'occupied') {
-                $isCurrentOrderTable = ($lastOrder && !empty($lastOrder['table_number']) && $lastOrder['table_number'] === $currentTable);
-                if (!$isCurrentOrderTable) {
-                    unset($_SESSION['current_table']);
-                    header('Location: index.php?pg=menu&table=' . urlencode($currentTable));
-                    exit;
-                }
-            }
-        }
         $selectedTable = $currentTable;
         $orderError = $_SESSION['order_error'] ?? '';
         unset($_SESSION['order_error']);
@@ -96,12 +84,6 @@ class OrderController
         $tableNumber = trim($_POST['table_number'] ?? ($_SESSION['current_table'] ?? ''));
         $cartItems = $_POST['items'] ?? [];
 
-        if (empty($customerName)) {
-            $_SESSION['order_error'] = 'Vui lòng nhập họ và tên khách hàng!';
-            header('Location: index.php?pg=order');
-            exit;
-        }
-
         if (empty($cartItems)) {
             $_SESSION['order_error'] = 'Giỏ hàng của bạn đang trống!';
             header('Location: index.php?pg=order');
@@ -116,10 +98,8 @@ class OrderController
                 $tableObj = Table::getTableById($tableNumber);
             }
             if ($tableObj) {
-                if ($tableObj['status'] === 'occupied') {
-                    $_SESSION['order_error'] = 'Bàn hiện tại không khả dụng để đặt món!';
-                    header('Location: index.php?pg=order');
-                    exit;
+                if ($tableObj) {
+                    $tableId = $tableObj['id'];
                 }
                 $tableId = $tableObj['id'];
             }
@@ -194,7 +174,7 @@ class OrderController
                 'items' => $cartItems
             ];
 
-            header('Location: index.php?pg=order');
+            header('Location: index.php?pg=order-status&code=' . urlencode($orderCode));
             exit;
         } catch (Exception $e) {
             $_SESSION['order_error'] = 'Lỗi lưu đơn hàng: ' . $e->getMessage();

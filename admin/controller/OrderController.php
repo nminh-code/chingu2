@@ -23,8 +23,11 @@ class OrderController
         $stats = Order::getOrderStatistics();
 
         // Số đơn đang được Bếp xử lý
-        $kitchenOrderCount = intval($stats['preparing_orders'] ?? 0);
-
+        if (isset($stats['preparing_orders'])) {
+            $kitchenOrderCount = intval($stats['preparing_orders']);
+        } else {
+            $kitchenOrderCount = 0;
+        }
         $msg = $_SESSION['admin_msg'] ?? '';
         unset($_SESSION['admin_msg']);
 
@@ -59,8 +62,13 @@ class OrderController
         $orderDetails = Order::getOrderDetails($id);
 
         $stats = Order::getOrderStatistics();
-        $kitchenOrderCount = intval($stats['preparing_orders'] ?? 0);
-
+        if (isset($stats['preparing_orders'])) {
+            // Có dữ liệu thì chuyển thành số nguyên
+            $kitchenOrderCount = intval($stats['preparing_orders']);
+        } else {
+            // Không có dữ liệu hoặc giá trị là null thì lấy 0
+            $kitchenOrderCount = 0;
+        }
         include_once __DIR__ . '/../view/orders/detail.php';
     }
 
@@ -119,7 +127,11 @@ class OrderController
             $_SESSION['admin_error'] = 'Không thể cập nhật trạng thái đơn hàng!';
         }
 
-        $redirect = $_GET['redirect'] ?? 'orders';
+        if (isset($_GET['redirect'])) {
+            $redirect = $_GET['redirect'];
+        } else {
+            $redirect = 'orders';
+        }
 
         if ($redirect === 'detail') {
             header('Location: index.php?act=order-detail&id=' . $id);

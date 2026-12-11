@@ -2,11 +2,13 @@
 require_once __DIR__ . '/../../model/Product.php';
 require_once __DIR__ . '/../../model/Category.php';
 
-class ProductController {
+class ProductController
+{
     /**
      * Danh sách món ăn
      */
-    public function index() {
+    public function index()
+    {
         $categoryId = isset($_GET['cat']) ? intval($_GET['cat']) : null;
         $keyword = trim($_GET['keyword'] ?? '');
 
@@ -22,7 +24,8 @@ class ProductController {
     /**
      * Thêm mới món ăn
      */
-    public function create() {
+    public function create()
+    {
         $categories = Category::getAllCategories();
         $error = '';
 
@@ -65,7 +68,8 @@ class ProductController {
     /**
      * Chỉnh sửa món ăn
      */
-    public function edit() {
+    public function edit()
+    {
         $id = intval($_GET['id'] ?? 0);
         $product = Product::getProductById($id);
 
@@ -81,7 +85,7 @@ class ProductController {
             $name = trim($_POST['name'] ?? '');
             $koreanName = trim($_POST['korean_name'] ?? '');
             $categoryId = intval($_POST['category_id'] ?? 0);
-            $price = floatval(str_replace(['.', ','], '', $_POST['price'] ?? 0));
+            $price = floatval($_POST['price'] ?? 0);
             $description = trim($_POST['description'] ?? '');
             $badge = trim($_POST['badge'] ?? '');
             $status = $_POST['status'] ?? 'active';
@@ -116,7 +120,8 @@ class ProductController {
     /**
      * Xóa món ăn
      */
-    public function delete() {
+    public function delete()
+    {
         $id = intval($_GET['id'] ?? 0);
         if ($id > 0) {
             Product::deleteProduct($id);
@@ -126,4 +131,3 @@ class ProductController {
         exit;
     }
 }
-?>

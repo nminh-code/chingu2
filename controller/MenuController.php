@@ -3,8 +3,10 @@ require_once __DIR__ . '/../model/Category.php';
 require_once __DIR__ . '/../model/Product.php';
 require_once __DIR__ . '/../model/Table.php';
 
-class MenuController {
-    public function index() {
+class MenuController
+{
+    public function index()
+    {
         // Nhận diện bàn khi truy cập index.php?pg=menu&table=XX
         $hasTable = false;
         $currentTable = '';
@@ -44,18 +46,11 @@ class MenuController {
                     $tableObj['status'] = 'available';
                 }
 
-                // Nếu bàn đang có đơn phục vụ hoặc trạng thái là occupied
-                if ($tableObj['status'] === 'occupied' || $hasActiveOrders) {
-                    $isTableOccupied = true;
-                    $currentTable = $tableObj['table_number'];
-                    unset($_SESSION['current_table']);
-                    $hasTable = false;
-                } else {
-                    $isTableOccupied = false;
-                    $currentTable = $tableObj['table_number'];
-                    $_SESSION['current_table'] = $currentTable;
-                    $hasTable = true;
-                }
+                // Cho phép đặt thêm món dù bàn đang có đơn
+                $isTableOccupied = false;
+                $currentTable = $tableObj['table_number'];
+                $_SESSION['current_table'] = $currentTable;
+                $hasTable = true;
             } else {
                 $currentTable = $tableFormatted;
                 $_SESSION['current_table'] = $currentTable;
@@ -90,4 +85,3 @@ class MenuController {
         include_once __DIR__ . '/../view/menu.php';
     }
 }
-?>
