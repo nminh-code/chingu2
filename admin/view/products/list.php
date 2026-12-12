@@ -14,7 +14,7 @@ include_once __DIR__ . '/../layouts/header.php';
 <!-- BỘ LỌC TÌM KIẾM THEO TÊN & DANH MỤC (TÌM KIẾM TRỰC TIẾP TỨC THÌ) -->
 <div class="card mb-4 shadow-sm">
     <div class="card-body py-3">
-        <form id="filterProductForm" action="index.php" method="GET" class="row g-2 align-items-center" onsubmit="return false;">
+        <form id="filterProductForm" action="index.php" method="GET" class="row g-2 align-items-center">
             <input type="hidden" name="act" value="products" />
 
             <div class="col-md-7">
@@ -46,7 +46,7 @@ include_once __DIR__ . '/../layouts/header.php';
                 <select name="cat" id="productCatSelect" class="form-select">
                     <option value="">-- Tất cả danh mục món --</option>
                     <?php foreach ($categories as $c): ?>
-                        <option value="<?= htmlspecialchars($c['name']) ?>" <?php
+                        <option value="<?= (int)$c['id'] ?>" data-cat-name="<?= htmlspecialchars($c['name']) ?>" <?php
                                                                             if ((isset($categoryId) && $categoryId == $c['id'])) {
                                                                                 echo 'selected';
                                                                             } else {
@@ -189,117 +189,82 @@ include_once __DIR__ . '/../layouts/header.php';
 
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const filterForm = document.getElementById('filterProductForm');
         const searchInput = document.getElementById('productSearchInput');
         const catSelect = document.getElementById('productCatSelect');
         const clearBtn = document.getElementById('btnClearSearch');
-        const resetBtn = document.getElementById('btnResetProductFilter');
+
+        function updateClearButton(keyword) {
+            if (!clearBtn) return;
+            clearBtn.style.display = keyword ? 'inline-block' : 'none';
+        }
 
         function applyLiveFilter() {
-            let keyword;
-            if (searchInput) {
-                keyword = searchInput.value.trim().toLowerCase();
-            } else {
-                keyword = '';
-            }
-            let selectedCat;
-            if (catSelect) {
-                selectedCat = catSelect.value.trim().toLowerCase();
-            } else {
-                selectedCat = '';
-            }
+            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const selectedOption = catSelect && catSelect.selectedIndex >= 0
+                ? catSelect.options[catSelect.selectedIndex]
+                : null;
+            const selectedCatName = selectedOption && selectedOption.value
+                ? (selectedOption.dataset.catName || selectedOption.textContent).trim().toLowerCase()
+                : '';
 
-            if (clearBtn) {
-                if (keyword) {
-                    clearBtn.style.display = 'inline-block';
-                } else {
-                    clearBtn.style.display = 'none';
-                }
-            }
+            updateClearButton(keyword);
 
-            // Tích hợp tìm kiếm trực tiếp với Simple-DataTables
+            // Lọc từ khóa trực tiếp qua Simple-DataTables (danh mục đã được lọc chính xác từ server)
             const datatableInput = document.querySelector('.datatable-input');
             if (datatableInput) {
-                let term = keyword;
-                if (selectedCat) {
-                    if (term) {
-                        term = term + ' ' + selectedCat;
-                    } else {
-                        term = selectedCat;
-                    }
-                }
-                datatableInput.value = term;
+                datatableInput.value = keyword;
                 datatableInput.dispatchEvent(new Event('input', {
                     bubbles: true
                 }));
-            } else if (window.adminDataTable && typeof window.adminDataTable.search === 'function') {
-                let term = keyword;
-                if (selectedCat) {
-                    if (term) {
-                        term = term + ' ' + selectedCat;
-                    } else {
-                        term = selectedCat;
-                    }
-                }
-                window.adminDataTable.search(term);
+                return;
             }
 
-            // Lọc trực tiếp các hàng bảng trong DOM để đảm bảo phản hồi tức thì
+            if (window.adminDataTable && typeof window.adminDataTable.search === 'function') {
+                window.adminDataTable.search(keyword);
+                return;
+            }
+
+            // Fallback lọc DOM khi Simple-DataTables chưa khởi tạo
             const rows = document.querySelectorAll('#datatablesSimple tbody tr');
             rows.forEach(row => {
                 if (row.cells.length <= 1) return;
                 const text = row.innerText.toLowerCase();
-                const catCell = row.querySelector('td:nth-child(3)');
-                let catText;
-                if (catCell) {
-                    catText = catCell.innerText.toLowerCase();
-                } else {
-                    catText = '';
-                }
+                const catCell = row.querySelector('td:nth-child(4)');
+                const catText = catCell ? catCell.innerText.trim().toLowerCase() : '';
 
                 const matchKeyword = !keyword || text.includes(keyword);
-                const matchCat = !selectedCat || catText.includes(selectedCat);
+                const matchCat = !selectedCatName || catText === selectedCatName;
 
-                if (matchKeyword && matchCat) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
+                row.style.display = (matchKeyword && matchCat) ? '' : 'none';
             });
         }
 
         if (searchInput) {
+            updateClearButton(searchInput.value.trim());
             searchInput.addEventListener('input', applyLiveFilter);
-            searchInput.addEventListener('keydown', function(e) {
-                if (e.key === 'Enter') e.preventDefault();
-            });
         }
 
-        if (catSelect) {
-            catSelect.addEventListener('change', applyLiveFilter);
+        if (catSelect && filterForm) {
+            catSelect.addEventListener('change', function() {
+                filterForm.submit();
+            });
         }
 
         if (clearBtn) {
             clearBtn.addEventListener('click', function() {
-                if (searchInput) {
-                    searchInput.value = '';
+                if (!searchInput) return;
+                searchInput.value = '';
+                updateClearButton('');
+
+                const urlKeyword = new URLSearchParams(window.location.search).get('keyword');
+                if (urlKeyword && filterForm) {
+                    filterForm.submit();
+                } else {
                     searchInput.focus();
                     applyLiveFilter();
                 }
             });
-        }
-
-        if (resetBtn) {
-            resetBtn.addEventListener('click', function(e) {
-                e.preventDefault();
-                if (searchInput) searchInput.value = '';
-                if (catSelect) catSelect.value = '';
-                if (clearBtn) clearBtn.style.display = 'none';
-                applyLiveFilter();
-            });
-        }
-
-        if (searchInput && searchInput.value) {
-            applyLiveFilter();
         }
     });
 </script>
