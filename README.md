@@ -11,21 +11,21 @@ Hệ thống phục vụ ba nhóm đối tượng chính với quy trình vận 
 1. Khách hàng dùng bữa tại nhà hàng (Customer Portal):
    - Quét mã QR tại bàn để truy cập trực tiếp vào thực đơn được gắn với đúng số bàn của mình.
    - Xem danh mục món ăn, hình ảnh, giá cả, mô tả món và thêm món vào giỏ hàng thời gian thực.
-   - Xác nhận đơn hàng, chọn phương thức thanh toán (Tiền mặt hoặc Chuyển khoản ngân hàng VietQR).
+   - Xác nhận đơn đặt, chọn phương thức thanh toán (Tiền mặt hoặc Chuyển khoản ngân hàng VietQR).
    - Theo dõi tiến độ chế biến và phục vụ món ăn qua 4 giai đoạn theo thời gian thực.
    - Thông báo rõ ràng khi đơn bị hủy và hướng dẫn nhận lại tiền tại quầy thu ngân nếu đã thanh toán.
-   - Tra cứu lịch sử đơn hàng theo mã đơn nhanh chóng với hệ thống thông báo lỗi chuẩn xác.
+   - Tra cứu lịch sử đơn đặt theo mã đơn nhanh chóng với hệ thống thông báo lỗi chuẩn xác.
 
 2. Bộ phận Bếp và Pha chế (Kitchen Portal):
    - Giao diện đơn giản hóa, tập trung riêng cho công việc chế biến món ăn.
-   - Tự động chuyển thẳng vào màn hình Quản lý đơn hàng ngay khi đăng nhập.
+   - Tự động chuyển thẳng vào màn hình Quản lý đơn đặt ngay khi đăng nhập.
    - Nhận diện đơn mới tức thì qua âm thanh chuông báo và huy hiệu phát sáng.
    - Cập nhật tiến độ món ăn: Vào bếp nấu (`preparing`) -> Đã phục vụ ra bàn (`served`).
 
 3. Ban quản lý & Thu ngân nhà hàng (Admin & Staff Portal):
-   - Bảng điều khiển (Dashboard) thống kê doanh thu, số lượng đơn hàng, trạng thái bàn và món ăn bán chạy.
+   - Bảng điều khiển (Dashboard) thống kê doanh thu, số lượng đơn đặt, trạng thái bàn và món ăn bán chạy.
    - Phân quyền người dùng đa cấp độ (Role-Based Access Control - RBAC) bảo mật chặt chẽ giữa Admin, Staff và Kitchen.
-   - Quản lý đơn hàng tự động làm mới ngầm sau mỗi 5 giây, bảo toàn vị trí cuộn trang của người dùng.
+   - Quản lý đơn đặt tự động làm mới ngầm sau mỗi 5 giây, bảo toàn vị trí cuộn trang của người dùng.
    - Quản lý bàn ăn và tự động sinh mã QR riêng biệt cho từng bàn, sẵn sàng in ấn đặt tại bàn.
    - Tự động đồng bộ trạng thái bàn ăn: Tự động chuyển sang "Đang phục vụ" khi có đơn mới và tự động mở lại trạng thái "Bàn trống" khi đơn hoàn tất hoặc bị hủy.
    - Quản lý danh mục món và danh sách món ăn với bộ lọc tìm kiếm tức thì theo thời gian thực.
@@ -73,7 +73,7 @@ chingu-restaurant/
 |   |-- view/                           # Giao diện hiển thị các phân trang admin
 |   |   |-- auth/login.php              # Màn hình đăng nhập hệ thống quản trị
 |   |   |-- categories/                 # Thêm, sửa, danh sách danh mục món
-|   |   |-- dashboard/index.php         # Thống kê doanh thu, đơn hàng, trạng thái bàn
+|   |   |-- dashboard/index.php         # Thống kê doanh thu, đơn đặt, trạng thái bàn
 |   |   |-- layouts/                    # Khung sườn chung (header, sidebar RBAC, footer)
 |   |   |-- orders/                     # Danh sách đơn tự động cập nhật & chi tiết đơn
 |   |   |-- products/                   # Danh sách món ăn với bộ lọc thời gian thực
@@ -107,8 +107,8 @@ chingu-restaurant/
 |-- view/                               # Giao diện phân hệ người dùng (Client)
 |   |-- home.php                        # Trang chủ Landing Page nhà hàng Chingu
 |   |-- menu.php                        # Thực đơn gọi món tại bàn
-|   |-- order.php                       # Xác nhận đơn hàng và màn hình tạo đơn thành công
-|   `-- order_status.php                # Theo dõi trạng thái đơn hàng và thanh toán VietQR
+|   |-- order.php                       # Xác nhận đơn đặt và màn hình tạo đơn thành công
+|   `-- order_status.php                # Theo dõi trạng thái đơn đặt và thanh toán VietQR
 |
 |-- chingu-restaurant.sql               # Sao lưu toàn bộ cấu trúc bảng và dữ liệu mẫu mới nhất
 |-- index.php                           # Điểm vào ứng dụng phân hệ người dùng
@@ -128,7 +128,7 @@ Hệ thống thiết lập 3 cấp độ phân quyền nghiêm ngặt với bộ
 | Xem Báo Cáo Doanh Thu & Dashboard | Cho phép | Cho phép | Bị chặn |
 | Tiếp Nhận & Cập Nhật Nấu / Phục Vụ Đơn | Cho phép | Cho phép | Cho phép |
 | Xác Nhận Thu Tiền & Hoàn Tất Đơn | Cho phép | Cho phép | Bị chặn |
-| Xóa Vĩnh Viễn Đơn Hàng | Cho phép | Bị chặn | Bị chặn |
+| Xóa Vĩnh Viễn Đơn Đặt | Cho phép | Bị chặn | Bị chặn |
 | Quản Lý Bàn Ăn, Mã QR & Mở Khóa Bàn | Cho phép | Cho phép | Bị chặn |
 | Thêm, Sửa, Xóa Món Ăn & Thực Đơn | Cho phép | Bị chặn | Bị chặn |
 | Cấu Hình Tài Khoản Ngân Hàng VietQR | Cho phép | Bị chặn | Bị chặn |
@@ -136,7 +136,7 @@ Hệ thống thiết lập 3 cấp độ phân quyền nghiêm ngặt với bộ
 
 Sidebar trong phân hệ quản trị tự động ẩn/hiện các đề mục dựa trên vai trò của tài khoản đang đăng nhập, ngăn ngừa tuyệt đối việc truy cập trái phép.
 
-### 4.2. Tự Động Làm Mới Bảng Đơn Hàng Thời Gian Thực (Không Giật Trang)
+### 4.2. Tự Động Làm Mới Bảng Đơn Đặt Thời Gian Thực (Không Giật Trang)
 
 - Cơ chế gọi dữ liệu nền qua Fetch API ngầm định kỳ mỗi 5 giây.
 - Lưu trữ chính xác tọa độ cuộn của trình duyệt (`window.scrollY`, `window.scrollX`) và khôi phục ngay tức thời sau khi cập nhật nội dung bảng, không làm mất vị trí đang theo dõi của nhân viên.
@@ -158,7 +158,7 @@ Sidebar trong phân hệ quản trị tự động ẩn/hiện các đề mục 
 
 ### 4.5. Chuẩn Hóa Trạng Thái Bảng Rỗng (Empty State)
 
-- Toàn bộ các bảng dữ liệu trong hệ thống (Đơn hàng, Món ăn, Danh mục, Bàn ăn, Tài khoản, Phân quyền, Bảng điều khiển) đều được đồng bộ giao diện khi chưa có dữ liệu.
+- Toàn bộ các bảng dữ liệu trong hệ thống (Đơn đặt, Món ăn, Danh mục, Bàn ăn, Tài khoản, Phân quyền, Bảng điều khiển) đều được đồng bộ giao diện khi chưa có dữ liệu.
 - Thiết kế căn giữa hoàn hảo với biểu tượng vector mờ tinh tế, tiêu đề thông báo nổi bật và thông tin hướng dẫn thao tác thân thiện.
 
 ---
@@ -226,13 +226,13 @@ Nếu MySQL trên máy tính của bạn sử dụng mật khẩu hoặc cổng 
 - Thực đơn chọn món tại bàn: `index.php?pg=menu&table=Bàn%2001`
 - Xác nhận đơn & gửi món: `index.php?pg=order&table=Bàn%2001`
 - Theo dõi đơn & mã QR thanh toán: `index.php?pg=order-status&code=CG-XXXX`
-- Tra cứu đơn hàng theo mã: `index.php?pg=order-status`
+- Tra cứu đơn đặt theo mã: `index.php?pg=order-status`
 
 ### Phân hệ Quản trị (Admin Portal):
 - Đăng nhập hệ thống: `admin/index.php?act=login`
 - Bảng điều khiển (Dashboard): `admin/index.php?act=dashboard`
-- Quản lý đơn hàng: `admin/index.php?act=orders`
-- Chi tiết đơn hàng: `admin/index.php?act=order-detail&id=X`
+- Quản lý đơn đặt: `admin/index.php?act=orders`
+- Chi tiết đơn đặt: `admin/index.php?act=order-detail&id=X`
 - Quản lý bàn ăn & mã QR: `admin/index.php?act=tables`
 - Danh sách món ăn: `admin/index.php?act=products`
 - Danh mục thực đơn: `admin/index.php?act=categories`

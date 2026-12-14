@@ -19,15 +19,17 @@
 
                         if (tableElement) {
                             let tableOptions = {
+                                paging: false,
+                                perPageSelect: false,
                                 labels: {
                                     placeholder: "Tìm kiếm nhanh...",
                                     perPage: "bản ghi / trang",
                                     noRows: "Không có dữ liệu trong bảng",
-                                    info: "Hiển thị từ {start} đến {end} trên tổng số {rows} bản ghi",
+                                    info: "Hiển thị tổng số {rows} bản ghi",
                                 }
                             };
 
-                            // Chỉ tắt sắp xếp ở Quản lý đơn hàng và Bàn ăn
+                            // Chỉ tắt sắp xếp ở Quản lý đơn đặt và Bàn ăn
                             if (
                                 tableElement.id === 'ordersDataTable' ||
                                 tableElement.id === 'tablesDataTable'

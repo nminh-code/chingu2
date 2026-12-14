@@ -3,9 +3,7 @@ require_once __DIR__ . '/../../model/Employee.php';
 
 class UserController
 {
-    /**
-     * Kiểm tra quyền Admin tối cao
-     */
+    // Kiểm tra quyền Admin tối cao
     private function checkAdminPermission()
     {
         if (isset($_SESSION['employee']['role'])) {
@@ -25,9 +23,7 @@ class UserController
         }
     }
 
-    /**
-     * Danh sách tài khoản người dùng / nhân viên
-     */
+    // Danh sách tài khoản người dùng / nhân viên
     public function index()
     {
         $this->checkAdminPermission();
@@ -48,9 +44,7 @@ class UserController
         include_once __DIR__ . '/../view/users/list.php';
     }
 
-    /**
-     * Thêm tài khoản mới
-     */
+    // Thêm tài khoản mới
     public function create()
     {
         $this->checkAdminPermission();
@@ -97,9 +91,7 @@ class UserController
         exit;
     }
 
-    /**
-     * Xóa tài khoản
-     */
+    // Xóa tài khoản
     public function delete()
     {
         $this->checkAdminPermission();
@@ -125,9 +117,7 @@ class UserController
         exit;
     }
 
-    /**
-     * Trang phân quyền vai trò
-     */
+    // Trang phân quyền vai trò
     public function roles()
     {
         $this->checkAdminPermission();
@@ -148,9 +138,7 @@ class UserController
         include_once __DIR__ . '/../view/users/roles.php';
     }
 
-    /**
-     * Cập nhật vai trò phân quyền
-     */
+    // Cập nhật vai trò phân quyền
     public function updateRole()
     {
         $this->checkAdminPermission();

@@ -27,6 +27,10 @@
 
   <?php $hasLastOrder = !empty($lastOrder); ?>
   <style>
+    body:not(.order-success-mode) .order-page-wrapper {
+      padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
     body.order-success-mode {
       padding-bottom: 0 !important;
     }
@@ -116,20 +120,70 @@
   </style>
 </head>
 
-<body class="<?= $hasLastOrder ? 'order-success-mode' : '' ?>">
+<?php $showOrderNotice = !empty($currentTable) && !empty($activeOrders); ?>
+<body class="<?= $hasLastOrder ? 'order-success-mode' : '' ?><?= $showOrderNotice ? ' has-order-notice' : '' ?>">
 
   <!-- =========================================================================
-       1. HEADER / NAVBAR CỐ ĐỊNH (CHỈ GIỮ LOGO NHÀ HÀNG)
+       1. HEADER / NAVBAR CỐ ĐỊNH
        ========================================================================= -->
-  <nav class="navbar custom-navbar order-navbar">
-    <div class="container">
+  <nav class="navbar custom-navbar order-navbar<?= $showOrderNotice ? ' pb-0' : '' ?>">
+    <div class="container d-flex align-items-center justify-content-between">
       <!-- Logo Nhà hàng Chingu -->
       <a
         class="navbar-brand text-white fw-bold d-flex align-items-center gap-2"
         href="index.php">
         <span>CHINGU <small class="fw-normal text-warning">RESTAURANT</small></span>
       </a>
+
+      <?php
+      $headerStatusMap = [
+        'pending' => 'Chờ xác nhận',
+        'preparing' => 'Đang nấu',
+        'served' => 'Đã phục vụ',
+      ];
+      ?>
+      <!-- Huy hiệu bàn ăn + dropdown các đơn đang đặt -->
+      <div id="headerTableBadge" class="dropdown header-table-badge d-flex align-items-center <?= empty($currentTable) ? 'd-none' : '' ?>">
+        <button
+          type="button"
+          class="btn badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold shadow-sm d-inline-flex align-items-center gap-1 border-0"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+          style="font-size: 0.9rem; letter-spacing: 0.3px;">
+          <span id="headerDisplayTableName"><?= htmlspecialchars($currentTable ?? '') ?></span>
+          <?php if (!empty($activeOrders)): ?>
+            <span>(<?= count($activeOrders) ?>)</span>
+          <?php endif; ?>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow-lg border border-secondary border-opacity-25 mt-2" style="min-width: 240px;">
+          <h6 class="dropdown-header text-warning small fw-bold">
+            Đơn đang đặt (<?= count($activeOrders ?? []) ?>)
+          </h6>
+          <?php if (!empty($activeOrders)): ?>
+            <?php foreach ($activeOrders as $ao): ?>
+              <?php
+              $aoCode = Order::getDisplayCode($ao);
+              $aoStatus = $headerStatusMap[$ao['status']] ?? $ao['status'];
+              ?>
+              <a class="dropdown-item d-flex justify-content-between align-items-center py-2 small" href="index.php?pg=order-status&code=<?= urlencode($aoCode) ?>">
+                <span>
+                  <strong class="text-warning"><?= htmlspecialchars($aoCode) ?></strong>
+                  <span class="text-white-50 ms-1">• <?= htmlspecialchars($aoStatus) ?></span>
+                </span>
+                <span class="text-white-50 ms-2"><?= date('H:i', strtotime($ao['created_at'])) ?></span>
+              </a>
+            <?php endforeach; ?>
+          <?php else: ?>
+            <div class="px-3 py-2 text-white-50 small">Chưa có đơn nào đang đặt</div>
+          <?php endif; ?>
+        </div>
+      </div>
     </div>
+    <?php if ($showOrderNotice): ?>
+      <div class="header-order-notice-bar">
+        Theo dõi các đơn đã đặt tại nút nhãn bàn màu vàng <i class="bi bi-arrow-up ms-1"></i>
+      </div>
+    <?php endif; ?>
   </nav>
 
   <!-- =========================================================================
@@ -144,7 +198,7 @@
   <!-- =========================================================================
        3. NỘI DUNG CHÍNH: XÁC NHẬN ĐƠN & THANH TOÁN
        ========================================================================= -->
-  <main class="order-page-wrapper <?= $hasLastOrder ? 'order-success-mode' : 'py-4 py-lg-5' ?>" id="orderPageWrapper">
+  <main class="order-page-wrapper <?= $hasLastOrder ? 'order-success-mode' : 'py-3 py-lg-4' ?>" id="orderPageWrapper">
     <?php if (!empty($orderError)): ?>
       <div class="container mt-3">
         <div class="alert alert-danger" role="alert"><?= htmlspecialchars($orderError) ?></div>
@@ -166,10 +220,7 @@
           Giỏ hàng của bạn đang trống. Hãy quay lại thực đơn để chọn các món nướng và lẩu hấp dẫn nhé!
         </p>
         <?php
-        $emptyMenuUrl = 'index.php?pg=menu';
-        if (!empty($currentTable)) {
-          $emptyMenuUrl .= '&table=' . urlencode($currentTable);
-        }
+        $emptyMenuUrl = Table::buildMenuUrl($currentTable ?? '');
         ?>
         <a href="<?= htmlspecialchars($emptyMenuUrl) ?>" id="btnEmptyMenu" class="btn btn-order-empty-menu px-4 py-2 rounded-pill fw-semibold shadow-sm">
           <i class="bi bi-grid-fill me-2"></i> Khám Phá Thực Đơn Ngay
@@ -214,91 +265,28 @@
             </div>
           </div>
 
-          <!-- KHỐI 2: THÔNG TIN KHÁCH HÀNG (CHỈ GIỮ Ô NHẬP TÊN VÀ GHI CHÚ) -->
-          <div class="order-box-card">
-            <div class="order-box-header">
-              <h4 class="order-box-title">
-                <i class="bi bi-person-lines-fill text-warning"></i>
-                Thông Tin Khách Hàng
-              </h4>
-            </div>
-
-            <div class="row g-3">
-              <!-- 1. Họ và tên khách hàng -->
-              <div class="col-12">
-                <label for="custName" class="form-label text-white-50 small mb-1">
-                  Họ và tên khách hàng (không bắt buộc)
-                </label>
-                <input
-                  type="text"
-                  class="form-control form-control-custom"
-                  id="custName"
-                  placeholder="Nhập họ và tên của bạn..." />
-              </div>
-
-              <!-- 2. Bàn đang đặt món (dạng input không thể chỉnh sửa) -->
-              <div class="col-12">
-                <label for="orderTableNumber" class="form-label text-white-50 small mb-1">
-                  Bàn đang đặt món
-                </label>
-                <input
-                  type="text"
-                  class="form-control form-control-custom"
-                  id="orderTableNumber"
-                  name="table_number"
-                  value="<?= htmlspecialchars(!empty($currentTable) ? $currentTable : 'Chưa chọn bàn') ?>"
-                  readonly
-                  tabindex="-1"
-                  style="cursor: not-allowed; background-color: #211c1d; color: #f3ad33; font-weight: 600;" />
-              </div>
-
-              <!-- 3. Ghi chú đơn hàng -->
-              <div class="col-12">
-                <label for="custOrderNote" class="form-label text-white-50 small mb-1">Ghi chú</label>
-                <textarea
-                  class="form-control form-control-custom"
-                  id="custOrderNote"
-                  rows="3"
-                  placeholder="Nhập ghi chú hoặc yêu cầu món ăn..."></textarea>
-              </div>
-            </div>
-          </div>
-
         </div>
 
-        <!-- CỘT PHẢI: HÌNH THỨC THANH TOÁN (TIỀN MẶT HOẶC NGÂN HÀNG, ĐÃ XÓA QR & NÚT ĐẶT MÓN) -->
+        <!-- CỘT PHẢI: GHI CHÚ ĐƠN ĐẶT -->
         <div class="col-lg-5">
           <div class="order-box-card">
-
-            <!-- TIÊU ĐỀ KHỐI THANH TOÁN -->
             <div class="order-box-header">
               <h4 class="order-box-title">
-                <i class="bi bi-credit-card-2-front-fill text-warning"></i>
-                Hình Thức Thanh Toán
+                <i class="bi bi-chat-left-text-fill text-warning"></i>
+                Ghi Chú
               </h4>
             </div>
 
-            <!-- HAI NÚT HÌNH THỨC THANH TOÁN: TIỀN MẶT HOẶC NGÂN HÀNG -->
-            <div class="payment-methods-grid">
-
-              <!-- NÚT 1: TIỀN MẶT -->
-              <div class="payment-method-btn active" data-method="cash" id="btnPayCash">
-                <i class="bi bi-check-circle-fill method-check-badge"></i>
-                <i class="bi bi-cash-stack method-icon text-warning"></i>
-                <div class="method-name">Tiền Mặt</div>
-                <div class="method-desc">Thanh toán trực tiếp khi nhận món</div>
-              </div>
-
-              <!-- NÚT 2: NGÂN HÀNG -->
-              <div class="payment-method-btn" data-method="bank" id="btnPayBank">
-                <i class="bi bi-check-circle-fill method-check-badge"></i>
-                <i class="bi bi-bank method-icon text-info"></i>
-                <div class="method-name">Ngân Hàng</div>
-                <div class="method-desc">Chuyển khoản qua tài khoản ngân hàng</div>
-              </div>
-
+            <div>
+              <label for="custOrderNote" class="form-label text-white-50 small mb-2">
+                Ghi chú cho bếp hoặc nhân viên phục vụ (không bắt buộc)
+              </label>
+              <textarea
+                class="form-control form-control-custom"
+                id="custOrderNote"
+                rows="5"
+                placeholder="Nhập ghi chú hoặc yêu cầu món ăn (ví dụ: ít cay, không hành...)"></textarea>
             </div>
-
           </div>
         </div>
 
@@ -307,7 +295,7 @@
     </div>
   </main>
 
-  <!-- Form gửi đơn hàng bằng PHP POST -->
+  <!-- Form gửi đơn đặt bằng PHP POST -->
   <form id="orderSubmitForm" action="index.php?pg=order-submit" method="POST" class="d-none">
     <input type="hidden" name="customer_name" id="postCustomerName" />
     <input type="hidden" name="table_number" id="postTableNumber" />
@@ -317,20 +305,19 @@
   </form>
 
   <!-- =========================================================================
-       THANH CHÂN TRANG ĐẶT MÓN (HAI HÀNG: HÀNG TRÊN TỔNG THANH TOÁN, HÀNG DƯỚI NÚT ĐẶT MÓN NGAY KO KÈM ICON)
+       THANH CHÂN TRANG ĐẶT MÓN
        ========================================================================= -->
   <div class="order-bottom-footer-bar <?= $hasLastOrder ? 'd-none' : '' ?>" id="orderBottomFooterBar">
     <div class="order-footer-inner">
-      <!-- Hàng trên: chữ bé Tổng thanh toán bên trái, giá tiền bên phải -->
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <span class="order-footer-label text-white-50">Tổng thanh toán</span>
-        <span class="order-footer-price text-warning fw-bold" id="footerGrandTotal">0 đ</span>
-      </div>
-      <!-- Hàng dưới: nút đặt món ngay ko kèm icon, bo tròn pill như menu.php -->
       <div>
         <button type="button" class="btn btn-order-submit-footer rounded-pill" id="btnPlaceOrderBottom">
           Đặt Món Ngay
         </button>
+      </div>
+      <div class="mt-2">
+        <a href="<?= htmlspecialchars($emptyMenuUrl) ?>" id="btnBackToMenuBottom" class="btn btn-outline-light w-100 rounded-pill py-2 fw-semibold">
+          Quay lại
+        </a>
       </div>
     </div>
   </div>
@@ -338,7 +325,7 @@
   <!-- Toast thông báo nhỏ -->
   <div class="food-toast-alert" id="orderToastAlert">
     <i class="bi bi-check-circle-fill"></i>
-    <span id="orderToastText">Đã cập nhật đơn hàng</span>
+    <span id="orderToastText">Đã cập nhật đơn đặt</span>
   </div>
 
   <!-- Bootstrap 5 Bundle JS CDN -->
@@ -346,7 +333,7 @@
   <!-- Custom JS chung -->
   <script src="public/js/main.js"></script>
 
-  <!-- Script xử lý dữ liệu đơn hàng & thanh toán -->
+  <!-- Script xử lý dữ liệu đơn đặt & thanh toán -->
   <script>
     document.addEventListener("DOMContentLoaded", function() {
       const orderEmptyState = document.getElementById("orderEmptyState");
@@ -357,21 +344,10 @@
       const grandTotalAmount = document.getElementById("grandTotalAmount");
 
       const orderBottomFooterBar = document.getElementById("orderBottomFooterBar");
-      const footerGrandTotal = document.getElementById("footerGrandTotal");
       const btnPlaceOrderBottom = document.getElementById("btnPlaceOrderBottom");
 
-      const btnPayCash = document.getElementById("btnPayCash");
-      const btnPayBank = document.getElementById("btnPayBank");
-
-      const orderToast = document.getElementById("orderToastAlert");
-      const orderToastText = document.getElementById("orderToastText");
-
       let cart = [];
-      let selectedPaymentMethod = "cash"; // 'cash' hoặc 'bank'
-
-      // Tạo mã đơn ngẫu nhiên đẹp mắt (vd: CG-6281)
-      const randomOrderNum = Math.floor(1000 + Math.random() * 9000);
-      const orderCode = `CG-${randomOrderNum}`;
+      let resolvedTableName = <?= json_encode($currentTable ?? '') ?>;
 
       // Đọc giỏ hàng từ localStorage
       function loadCartFromStorage() {
@@ -412,7 +388,7 @@
         }, 2400);
       }
 
-      // Render giao diện đơn hàng
+      // Render giao diện đơn đặt
       function renderOrderPage() {
         const successScreen = document.getElementById("orderSuccessScreen");
         const heroBanner = document.getElementById("orderHeroBanner");
@@ -439,9 +415,8 @@
           if (orderSummaryBadge) orderSummaryBadge.textContent = `${totalItems} món`;
           if (subtotalAmount) subtotalAmount.textContent = formatMoney(totalPrice);
           if (grandTotalAmount) grandTotalAmount.textContent = formatMoney(totalPrice);
-          if (footerGrandTotal) footerGrandTotal.textContent = formatMoney(totalPrice);
 
-          // Render danh sách món (đã xóa nút thùng rác theo yêu cầu)
+          // Render danh sách món
           let html = "";
           cart.forEach((item) => {
             const itemTotal = item.price * item.qty;
@@ -499,7 +474,7 @@
                   item.qty--;
                 } else {
                   cart = cart.filter(i => i.id !== id);
-                  showToast("Đã xóa món khỏi đơn hàng");
+                  showToast("Đã xóa món khỏi đơn đặt");
                 }
                 saveCartToStorage();
                 renderOrderPage();
@@ -520,31 +495,6 @@
         }
       }
 
-      // Chuyển đổi hai hình thức thanh toán (Tiền mặt hoặc Ngân hàng, không hiển thị mã QR)
-      if (btnPayCash && btnPayBank) {
-        btnPayCash.addEventListener("click", function() {
-          btnPayCash.classList.add("active");
-          btnPayBank.classList.remove("active");
-          selectedPaymentMethod = "cash";
-        });
-
-        btnPayBank.addEventListener("click", function() {
-          btnPayBank.classList.add("active");
-          btnPayCash.classList.remove("active");
-          selectedPaymentMethod = "bank";
-        });
-      }
-
-      // Xóa class cảnh báo invalid khi người dùng gõ vào ô họ tên
-      const custNameInput = document.getElementById("custName");
-      if (custNameInput) {
-        custNameInput.addEventListener("input", function() {
-          if (this.value.trim().length > 0) {
-            this.classList.remove("is-invalid");
-          }
-        });
-      }
-
       let confirmedOrderTrackingCode = <?= json_encode($lastOrder['order_code'] ?? '') ?>;
 
       // Nút xem trạng thái đơn trong modal
@@ -558,26 +508,21 @@
         });
       }
 
-      // Hàm gửi đơn hàng bằng form POST
+      // Hàm gửi đơn đặt bằng form POST
       function handlePlaceOrder() {
         if (!cart || cart.length === 0) {
           alert("Giỏ hàng của bạn đang trống!");
           return;
         }
 
-        const custNameVal = custNameInput ? custNameInput.value.trim() : "";
-
-        if (custNameInput) {
-          custNameInput.classList.remove("is-invalid");
-        }
-
         const orderForm = document.getElementById("orderSubmitForm");
         const postOrderItems = document.getElementById("postOrderItems");
+        const noteEl = document.getElementById("custOrderNote");
 
-        document.getElementById("postCustomerName").value = custNameVal;
-        document.getElementById("postTableNumber").value = document.getElementById("orderTableNumber").value.trim();
-        document.getElementById("postOrderNote").value = document.getElementById("custOrderNote").value.trim();
-        document.getElementById("postPaymentMethod").value = selectedPaymentMethod;
+        document.getElementById("postCustomerName").value = "";
+        document.getElementById("postTableNumber").value = resolvedTableName;
+        document.getElementById("postOrderNote").value = noteEl ? noteEl.value.trim() : "";
+        document.getElementById("postPaymentMethod").value = "cash";
 
         // Tạo các ô dữ liệu món ăn để PHP nhận được mảng items
         postOrderItems.textContent = "";
@@ -615,14 +560,29 @@
         } else if (!tableParam.toString().toLowerCase().includes("bàn")) {
           tableParam = "Bàn " + tableParam;
         }
-        const tableInput = document.getElementById("orderTableNumber");
-        if (tableInput && (!tableInput.value || tableInput.value === "Chưa chọn bàn")) {
-          tableInput.value = tableParam;
+        resolvedTableName = tableParam;
+
+        const headerBadge = document.getElementById("headerTableBadge");
+        const headerTableName = document.getElementById("headerDisplayTableName");
+        if (headerTableName) {
+          headerTableName.textContent = tableParam;
         }
-        // Cập nhật nút "Khám Phá Thực Đơn Ngay" quay về menu của đúng bàn đó
+        if (headerBadge) {
+          headerBadge.classList.remove("d-none");
+        }
+
+        // Cập nhật nút quay về menu của đúng bàn đó
+        const tableMatch = tableParam.toString().trim().match(/^bàn\s*0*(\d+)$/i);
+        const shortTableParam = tableMatch ? tableMatch[1] : tableParam;
+        const targetMenuHref = "index.php?pg=menu&table=" + encodeURIComponent(shortTableParam);
+
         const btnEmptyMenu = document.getElementById("btnEmptyMenu");
         if (btnEmptyMenu) {
-          btnEmptyMenu.href = "index.php?pg=menu&table=" + encodeURIComponent(tableParam);
+          btnEmptyMenu.href = targetMenuHref;
+        }
+        const btnBackToMenuBottom = document.getElementById("btnBackToMenuBottom");
+        if (btnBackToMenuBottom) {
+          btnBackToMenuBottom.href = targetMenuHref;
         }
       }
 

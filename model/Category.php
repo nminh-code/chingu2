@@ -2,9 +2,7 @@
 require_once __DIR__ . '/pdo.php';
 
 class Category {
-    /**
-     * Lấy tất cả danh mục đang hoạt động
-     */
+    // Lấy tất cả danh mục đang hoạt động
     public static function getAllCategories($statusOnly = false) {
         $sql = "SELECT * FROM categories";
         if ($statusOnly) {
@@ -14,17 +12,13 @@ class Category {
         return pdo_query($sql);
     }
 
-    /**
-     * Lấy 1 danh mục theo ID
-     */
+    // Lấy 1 danh mục theo ID
     public static function getCategoryById($id) {
         $sql = "SELECT * FROM categories WHERE id = ?";
         return pdo_query_one($sql, $id);
     }
 
-    /**
-     * Thêm mới danh mục
-     */
+    // Thêm mới danh mục
     public static function insertCategory($name, $slug = '', $status = 'active') {
         if (empty($slug)) {
             $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name)));
@@ -33,9 +27,7 @@ class Category {
         return pdo_execute_return_id($sql, $name, $slug, $status);
     }
 
-    /**
-     * Cập nhật danh mục
-     */
+    // Cập nhật danh mục
     public static function updateCategory($id, $name, $slug = '', $status = 'active') {
         if (empty($slug)) {
             $slug = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $name)));
@@ -44,17 +36,13 @@ class Category {
         return pdo_execute($sql, $name, $slug, $status, $id);
     }
 
-    /**
-     * Xóa danh mục
-     */
+    // Xóa danh mục
     public static function deleteCategory($id) {
         $sql = "DELETE FROM categories WHERE id = ?";
         return pdo_execute($sql, $id);
     }
 
-    /**
-     * Đếm số lượng sản phẩm theo danh mục
-     */
+    // Đếm số lượng sản phẩm theo danh mục
     public static function getCategoryWithProductCount() {
         $sql = "SELECT c.*, COUNT(p.id) AS total_products 
                 FROM categories c 

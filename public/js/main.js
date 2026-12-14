@@ -1,6 +1,4 @@
-/**
- * Main JavaScript cho Chingu Korean Restaurant
- */
+// Main JavaScript cho Chingu Korean Restaurant
 
 document.addEventListener('DOMContentLoaded', function () {
   const navbar = document.querySelector('.custom-navbar');

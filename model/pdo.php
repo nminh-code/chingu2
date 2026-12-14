@@ -1,9 +1,7 @@
 <?php
 
-/**
- * PDO Database Handler - Nhà hàng Chingu BBQ
- * Cấu hình chuẩn kết nối MySQL database chingu-restaurant theo chuẩn /skills
- */
+// PDO Database Handler - Nhà hàng Chingu BBQ
+// Cấu hình chuẩn kết nối MySQL database chingu-restaurant theo chuẩn /skills
 
 function pdo_get_connection()
 {
@@ -21,11 +19,9 @@ function pdo_get_connection()
     }
 }
 
-/**
- * Thực thi câu lệnh SQL thao tác dữ liệu (INSERT, UPDATE, DELETE)
- * @param string $sql Câu lệnh SQL
- * @param array $args Các tham số truyền vào
- */
+// Thực thi câu lệnh SQL thao tác dữ liệu (INSERT, UPDATE, DELETE)
+// @param string $sql Câu lệnh SQL
+// @param array $args Các tham số truyền vào
 
 function pdo_execute($sql)
 {
@@ -42,9 +38,7 @@ function pdo_execute($sql)
 }
 
 
-/**
- * Thực thi câu lệnh SQL INSERT và trả về ID vừa chèn
- */
+// Thực thi câu lệnh SQL INSERT và trả về ID vừa chèn
 function pdo_execute_return_id($sql)
 {
     $sql_args = array_slice(func_get_args(), 1);
@@ -60,10 +54,8 @@ function pdo_execute_return_id($sql)
     }
 }
 
-/**
- * Thực thi câu lệnh SQL truy vấn nhiều bản ghi (SELECT)
- * @return array Danh sách bản ghi dạng mảng kết hợp
- */
+// Thực thi câu lệnh SQL truy vấn nhiều bản ghi (SELECT)
+// @return array Danh sách bản ghi dạng mảng kết hợp
 function pdo_query($sql)
 {
     $sql_args = array_slice(func_get_args(), 1);
@@ -79,10 +71,8 @@ function pdo_query($sql)
     }
 }
 
-/**
- * Thực thi câu lệnh SQL truy vấn 1 bản ghi duy nhất
- * @return array|false Bản ghi duy nhất hoặc false nếu không có
- */
+// Thực thi câu lệnh SQL truy vấn 1 bản ghi duy nhất
+// @return array|false Bản ghi duy nhất hoặc false nếu không có
 function pdo_query_one($sql)
 {
     $sql_args = array_slice(func_get_args(), 1);
@@ -98,9 +88,7 @@ function pdo_query_one($sql)
     }
 }
 
-/**
- * Thực thi câu lệnh SQL truy vấn 1 giá trị duy nhất (COUNT, SUM, MAX, MIN...)
- */
+// Thực thi câu lệnh SQL truy vấn 1 giá trị duy nhất (COUNT, SUM, MAX, MIN...)
 function pdo_query_value($sql)
 {
     $sql_args = array_slice(func_get_args(), 1);

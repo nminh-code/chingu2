@@ -133,7 +133,7 @@ CREATE TABLE `orders` (
   UNIQUE KEY `order_code` (`order_code`),
   KEY `fk_order_table` (`table_id`),
   KEY `fk_order_user` (`user_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --

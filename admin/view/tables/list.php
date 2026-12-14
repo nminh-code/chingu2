@@ -75,7 +75,9 @@ include_once __DIR__ . '/../layouts/header.php';
                         <th>Sức Chứa</th>
                         <th>Trạng Thái</th>
                         <th>Mã QR Đặt Món</th>
-                        <th class="text-end" style="min-width: 200px;">Thao Tác</th>
+                        <?php if ($currentRole === 'admin'): ?>
+                            <th class="text-end" style="width: 110px;">Thao Tác</th>
+                        <?php endif; ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -109,30 +111,18 @@ include_once __DIR__ . '/../layouts/header.php';
                                         <i class="fas fa-qrcode me-1"></i> Xem & In Mã QR
                                     </a>
                                 </td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-2">
-                                        <?php if ($t['status'] === 'occupied'): ?>
-                                            <a href="index.php?act=table-status&id=<?= $t['id'] ?>&status=available" class="btn btn-sm btn-outline-success" title="Mở lại bàn trống" onclick="return confirm('Chuyển bàn này về trạng thái TRỐNG?');">
-                                                <i class="fas fa-unlock me-1"></i> Mở bàn trống
-                                            </a>
-                                        <?php else: ?>
-                                            <a href="index.php?act=table-status&id=<?= $t['id'] ?>&status=occupied" class="btn btn-sm btn-outline-warning" title="Khóa bàn có khách">
-                                                <i class="fas fa-lock me-1"></i> Khóa có khách
-                                            </a>
-                                        <?php endif; ?>
-
-                                        <?php if ($currentRole === 'admin'): ?>
-                                            <a href="index.php?act=table-delete&id=<?= $t['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa bàn này?');" title="Xóa bàn">
-                                                <i class="fas fa-trash"></i>
-                                            </a>
-                                        <?php endif; ?>
-                                    </div>
-                                </td>
+                                <?php if ($currentRole === 'admin'): ?>
+                                    <td class="text-end text-nowrap">
+                                        <a href="index.php?act=table-delete&id=<?= $t['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Bạn có chắc chắn muốn xóa bàn này?');" title="Xóa bàn">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </td>
+                                <?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="6" class="p-0 border-0">
+                            <td colspan="<?= $currentRole === 'admin' ? 6 : 5 ?>" class="p-0 border-0">
                                 <div class="table-empty-state">
                                     <i class="fas fa-chair text-secondary"></i>
                                     <div class="empty-title">Chưa có bàn ăn nào được tạo</div>

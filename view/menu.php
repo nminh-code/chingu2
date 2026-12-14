@@ -36,19 +36,14 @@
   </style>
 </head>
 
-<body class="<?php
-              if ((empty($currentTable) || !empty($isTableOccupied))) {
-                echo 'mode-view-only';
-              } else {
-                echo 'mode-table-order';
-              }
-              ?>">
+<?php $showOrderNotice = !empty($currentTable) && !empty($activeOrders); ?>
+<body class="<?= empty($currentTable) ? 'mode-view-only' : 'mode-table-order' ?><?= $showOrderNotice ? ' has-order-notice' : '' ?>">
 
 
   <!-- =========================================================================
        1. HEADER / NAVBAR CỐ ĐỊNH (CHỈ GIỮ LOGO NHÀ HÀNG)
        ========================================================================= -->
-  <nav class="navbar custom-navbar">
+  <nav class="navbar custom-navbar<?= $showOrderNotice ? ' pb-0' : '' ?>">
     <div class="container d-flex align-items-center justify-content-between">
       <!-- Logo Nhà hàng Chingu -->
       <a
@@ -58,54 +53,58 @@
           <small class="fw-normal text-warning">RESTAURANT</small></span>
       </a>
 
-      <?php if (!empty($currentTable) && empty($isTableOccupied)): ?>
-        <!-- Huy hiệu bàn ăn hiển thị trên Header khi quét QR hoặc truy cập kèm table=XX -->
-        <div class="header-table-badge d-flex align-items-center">
-          <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold shadow-sm" style="font-size: 0.9rem; letter-spacing: 0.3px;">
+      <?php if (!empty($currentTable)): ?>
+        <?php
+        $headerStatusMap = [
+          'pending' => 'Chờ xác nhận',
+          'preparing' => 'Đang nấu',
+          'served' => 'Đã phục vụ',
+        ];
+        ?>
+        <!-- Huy hiệu bàn ăn + dropdown các đơn đang đặt -->
+        <div class="dropdown header-table-badge d-flex align-items-center">
+          <button
+            type="button"
+            class="btn badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold shadow-sm d-inline-flex align-items-center gap-1 border-0"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            style="font-size: 0.9rem; letter-spacing: 0.3px;">
             <span id="headerDisplayTableName"><?= htmlspecialchars($currentTable) ?></span>
-          </span>
+            <?php if (!empty($activeOrders)): ?>
+              <span>(<?= count($activeOrders) ?>)</span>
+            <?php endif; ?>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow-lg border border-secondary border-opacity-25 mt-2" style="min-width: 240px;">
+            <h6 class="dropdown-header text-warning small fw-bold">
+              Đơn đang đặt (<?= count($activeOrders ?? []) ?>)
+            </h6>
+            <?php if (!empty($activeOrders)): ?>
+              <?php foreach ($activeOrders as $ao): ?>
+                <?php
+                $aoCode = Order::getDisplayCode($ao);
+                $aoStatus = $headerStatusMap[$ao['status']] ?? $ao['status'];
+                ?>
+                <a class="dropdown-item d-flex justify-content-between align-items-center py-2 small" href="index.php?pg=order-status&code=<?= urlencode($aoCode) ?>">
+                  <span>
+                    <strong class="text-warning"><?= htmlspecialchars($aoCode) ?></strong>
+                    <span class="text-white-50 ms-1">• <?= htmlspecialchars($aoStatus) ?></span>
+                  </span>
+                  <span class="text-white-50 ms-2"><?= date('H:i', strtotime($ao['created_at'])) ?></span>
+                </a>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <div class="px-3 py-2 text-white-50 small">Chưa có đơn nào đang đặt</div>
+            <?php endif; ?>
+          </div>
         </div>
       <?php endif; ?>
     </div>
-  </nav>
-
-  <?php if (!empty($isTableOccupied)): ?>
-    <!-- MÀN HÌNH THÔNG BÁO BÀN HIỆN TẠI KHÔNG KHẢ DỤNG ĐỂ ĐẶT MÓN -->
-    <main class="d-flex align-items-center justify-content-center text-center py-5" style="min-height: calc(100vh - 80px); padding-top: 90px;">
-      <div class="container" style="max-width: 480px;">
-        <div class="p-4 p-md-5 rounded-4 shadow-lg border border-secondary border-opacity-25" style="background: #181516;">
-          <div class="mb-4">
-            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="width: 80px; height: 80px; background: rgba(230, 57, 70, 0.12); border: 2px dashed rgba(230, 57, 70, 0.4);">
-              <i class="bi bi-x-circle-fill text-danger" style="font-size: 2.8rem;"></i>
-            </div>
-          </div>
-          <h2 class="text-white fw-bold mb-3 fs-4" style="line-height: 1.4;">
-            Bàn hiện tại không khả dụng để đặt món
-          </h2>
-          <p class="text-white-50 small mb-4">
-            Bàn <strong class="text-warning"><?= htmlspecialchars($currentTable) ?></strong> hiện đang trong trạng thái phục vụ. Quý khách vui lòng liên hệ nhân viên để được hỗ trợ hoặc xem thực đơn tham khảo.
-          </p>
-          <div class="d-flex justify-content-center gap-2 flex-wrap">
-            <a href="index.php?pg=order-status<?php
-                                              if (!empty($activeOrderCode)) {
-                                                echo '&code=' . urlencode($activeOrderCode);
-                                              } else {
-                                                echo '';
-                                              }
-                                              ?>" class="btn btn-warning rounded-pill px-4 py-2 fw-bold text-dark shadow-sm">
-              <i class="bi bi-receipt-cutoff me-1"></i> Tra cứu đơn đặt
-            </a>
-            <a href="index.php?pg=menu" class="btn btn-outline-light rounded-pill px-4 py-2 fw-semibold">
-              <i class="bi bi-book me-1"></i> Xem thực đơn
-            </a>
-            <a href="index.php" class="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold text-white-50">
-              <i class="bi bi-house me-1"></i> Trang chủ
-            </a>
-          </div>
-        </div>
+    <?php if ($showOrderNotice): ?>
+      <div class="header-order-notice-bar">
+        Theo dõi các đơn đã đặt tại nút nhãn bàn màu vàng <i class="bi bi-arrow-up ms-1"></i>
       </div>
-    </main>
-  <?php else: ?>
+    <?php endif; ?>
+  </nav>
 
     <!-- =========================================================================
        2. HERO BANNER TRANG MENU
@@ -211,8 +210,8 @@
        4. BODY: ALBUM THỰC ĐƠN CHI TIẾT
        ========================================================================= -->
     <main
-      class="py-3 py-lg-5"
-      style="background-color: #121011; min-height: 800px">
+      class="py-3 py-lg-4"
+      style="background-color: #121011;">
       <div class="container">
         <!-- ==================== CÁC PHÂN KHU THỰC ĐƠN TỪ CƠ SỞ DỮ LIỆU ==================== -->
         <?php if (!empty($categories)): ?>
@@ -317,19 +316,6 @@
 
         <div class="flyout-divider"></div>
 
-        <!-- Thêm lưu ý cho quán -->
-        <div class="flyout-note-section">
-          <div class="d-flex align-items-center justify-content-between mb-2">
-            <label for="flyoutNoteInput" class="flyout-section-label">Thêm lưu ý cho quán</label>
-            <span class="flyout-badge-optional">Không bắt buộc</span>
-          </div>
-          <textarea
-            id="flyoutNoteInput"
-            class="form-control flyout-note-textarea"
-            rows="2"
-            placeholder="Việc thực hiện yêu cầu còn tùy thuộc vào khả năng của quán."></textarea>
-        </div>
-
         <!-- Bộ tăng giảm số lượng món -->
         <div class="flyout-quantity-section d-flex align-items-center justify-content-center">
           <button
@@ -418,7 +404,6 @@
         </button>
       </div>
     </div>
-  <?php endif; ?>
 
   <!-- Modal Thông Báo Đặt Món Thành Công -->
   <div class="modal fade" id="orderSuccessModal" tabindex="-1" aria-hidden="true">
@@ -621,7 +606,6 @@
       const flyoutKorean = document.getElementById("flyoutKorean");
       const flyoutPrice = document.getElementById("flyoutPrice");
       const flyoutDesc = document.getElementById("flyoutDesc");
-      const flyoutNoteInput = document.getElementById("flyoutNoteInput");
       const flyoutQtyDisplay = document.getElementById("flyoutQtyDisplay");
       const flyoutSubmitPrice = document.getElementById("flyoutSubmitPrice");
       const btnQtyMinus = document.getElementById("btnQtyMinus");
@@ -678,7 +662,7 @@
       }
 
       // Cờ cho phép đặt món (chỉ cho phép khi có tiền tố ?table=XX và bàn sẵn sàng phục vụ)
-      const canOrder = <?= json_encode(!empty($currentTable) && empty($isTableOccupied)) ?>;
+      const canOrder = <?= json_encode(!empty($currentTable)) ?>;
 
       let currentDishId = "";
 
@@ -736,7 +720,6 @@
         if (flyoutDesc) flyoutDesc.textContent = desc;
         if (flyoutPrice)
           flyoutPrice.textContent = formatPriceNumber(currentUnitPrice);
-        if (flyoutNoteInput) flyoutNoteInput.value = "";
 
         updateFlyoutPricing();
 
@@ -1021,12 +1004,7 @@
       if (btnFlyoutSubmit) {
         btnFlyoutSubmit.addEventListener("click", function(e) {
           e.stopPropagation();
-          let note;
-          if (flyoutNoteInput) {
-            note = flyoutNoteInput.value.trim();
-          } else {
-            note = "";
-          }
+          const note = "";
 
           // Kiểm tra món đã có trong giỏ chưa
           const existingIndex = cart.findIndex(
@@ -1070,13 +1048,9 @@
 
           // Điều hướng sang trang order.php kèm thông tin bàn & cờ new=1 để đặt món mới
           const urlParams = new URLSearchParams(window.location.search);
-          const tableParam = urlParams.get('table') || <?php
-                                                        if (isset($currentTable)) {
-                                                          echo json_encode($currentTable);
-                                                        } else {
-                                                          echo json_encode('');
-                                                        }
-                                                        ?>;
+          const rawTableParam = urlParams.get('table') || <?= json_encode($currentTable ?? '') ?>;
+          const tableMatch = rawTableParam.toString().trim().match(/^bàn\s*0*(\d+)$/i);
+          const tableParam = tableMatch ? tableMatch[1] : rawTableParam;
           let targetOrderUrl = "index.php?pg=order&new=1";
           if (tableParam) {
             targetOrderUrl += "&table=" + encodeURIComponent(tableParam);

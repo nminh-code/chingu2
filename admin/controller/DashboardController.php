@@ -12,7 +12,7 @@ class DashboardController {
         $totalProducts = Product::countAllProducts();
         $totalCategories = count(Category::getAllCategories());
 
-        // Lấy 8 đơn hàng mới nhất
+        // Lấy 8 đơn đặt mới nhất
         $recentOrders = Order::getAllOrders(null, null);
         $recentOrders = array_slice($recentOrders, 0, 8);
 

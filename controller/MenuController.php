@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../model/Category.php';
 require_once __DIR__ . '/../model/Product.php';
 require_once __DIR__ . '/../model/Table.php';
+require_once __DIR__ . '/../model/Order.php';
 
 class MenuController
 {
@@ -10,52 +11,31 @@ class MenuController
         // Nhận diện bàn khi truy cập index.php?pg=menu&table=XX
         $hasTable = false;
         $currentTable = '';
-        $isTableOccupied = false;
-        $activeOrderCode = '';
+        $activeOrders = [];
 
         if (!empty($_GET['table'])) {
-            $tableParam = trim($_GET['table']);
-            if (is_numeric($tableParam)) {
-                $tableFormatted = "Bàn " . str_pad($tableParam, 2, '0', STR_PAD_LEFT);
-            } elseif (mb_stripos($tableParam, 'bàn') === false) {
-                $tableFormatted = "Bàn " . $tableParam;
-            } else {
-                $tableFormatted = $tableParam;
-            }
+            $tableObj = Table::findTableByParam($_GET['table']);
 
-            // Tìm thông tin bàn trong CSDL (hỗ trợ theo tên chuẩn, theo ID, hoặc tên gốc)
-            $tableObj = Table::getTableByNumber($tableFormatted);
-            if (!$tableObj && is_numeric($tableParam)) {
-                $tableObj = Table::getTableById(intval($tableParam));
-            }
-            if (!$tableObj) {
-                $tableObj = Table::getTableByNumber($tableParam);
-            }
-
-            // Kiểm tra trạng thái bàn và các đơn hàng gắn với bàn
+            // Kiểm tra trạng thái bàn và các đơn đặt gắn với bàn
             if ($tableObj) {
-                // Kiểm tra xem bàn này có đơn hàng nào đang trong quá trình phục vụ không
-                $activeOrderSql = "SELECT order_code FROM orders WHERE table_id = ? AND status NOT IN ('completed', 'cancelled') ORDER BY id DESC LIMIT 1";
-                $activeOrder = pdo_query_one($activeOrderSql, $tableObj['id']);
-                $hasActiveOrders = !empty($activeOrder);
-                $activeOrderCode = $activeOrder['order_code'] ?? '';
+                // Lấy tất cả đơn đặt đang trong quá trình phục vụ của bàn này
+                $activeOrders = Order::getActiveOrdersByTableId($tableObj['id']);
+                $hasActiveOrders = !empty($activeOrders);
 
-                // Nếu các đơn hàng gắn với bàn đã chuyển sang 'completed' (hoặc 'cancelled') -> Tự động mở lại trạng thái bàn trống ('available')
+                // Nếu các đơn đặt gắn với bàn đã chuyển sang 'completed' (hoặc 'cancelled') -> Tự động mở lại trạng thái bàn trống ('available')
                 if (!$hasActiveOrders && $tableObj['status'] === 'occupied') {
                     Table::updateTableStatus($tableObj['id'], 'available');
                     $tableObj['status'] = 'available';
                 }
 
-                // Cho phép đặt thêm món dù bàn đang có đơn
-                $isTableOccupied = false;
                 $currentTable = $tableObj['table_number'];
                 $_SESSION['current_table'] = $currentTable;
                 $hasTable = true;
             } else {
-                $currentTable = $tableFormatted;
-                $_SESSION['current_table'] = $currentTable;
-                $hasTable = true;
-                $isTableOccupied = false;
+                // Số bàn không tồn tại trong DB -> xóa session bàn và quay về trang menu thường
+                unset($_SESSION['current_table']);
+                header('Location: index.php?pg=menu');
+                exit;
             }
         } else {
             // Không có tiền tố ?table= -> Chế độ chỉ xem thực đơn, không hiển thị bàn và không cho đặt món

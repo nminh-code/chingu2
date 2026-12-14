@@ -2,9 +2,7 @@
 require_once __DIR__ . '/../../model/Table.php';
 
 class TableController {
-    /**
-     * Danh sách bàn ăn và trạng thái
-     */
+    // Danh sách bàn ăn và trạng thái
     public function index() {
         $status = $_GET['status'] ?? null;
         $tables = Table::getAllTables($status);
@@ -16,9 +14,7 @@ class TableController {
         include_once __DIR__ . '/../view/tables/list.php';
     }
 
-    /**
-     * Thêm mới bàn
-     */
+    // Thêm mới bàn
     public function create() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tableNumber = trim($_POST['table_number'] ?? '');
@@ -34,9 +30,7 @@ class TableController {
         exit;
     }
 
-    /**
-     * Cập nhật trạng thái bàn
-     */
+    // Cập nhật trạng thái bàn
     public function updateStatus() {
         $id = intval($_GET['id'] ?? 0);
         $status = $_GET['status'] ?? 'available';
@@ -49,9 +43,7 @@ class TableController {
         exit;
     }
 
-    /**
-     * Xóa bàn
-     */
+    // Xóa bàn
     public function delete() {
         $userRole = $_SESSION['employee']['role'] ?? 'staff';
         if ($userRole !== 'admin') {
@@ -69,9 +61,7 @@ class TableController {
         exit;
     }
 
-    /**
-     * Hiển thị và in mã QR cho bàn
-     */
+    // Hiển thị và in mã QR cho bàn
     public function viewQr() {
         $id = intval($_GET['id'] ?? 0);
         $table = Table::getTableById($id);
@@ -81,10 +71,10 @@ class TableController {
             exit;
         }
 
-        // Tạo URL đặt món tại bàn này
+        // Tạo URL đặt món tại bàn này (dùng số bàn rút gọn nếu có dạng "Bàn 01")
         $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http") . "://$_SERVER[HTTP_HOST]";
         $dir = rtrim(dirname(dirname($_SERVER['PHP_SELF'])), '/\\');
-        $orderUrl = "{$baseUrl}{$dir}/index.php?pg=menu&table=" . urlencode($table['table_number']);
+        $orderUrl = "{$baseUrl}{$dir}/index.php?pg=menu&table=" . urlencode(Table::getShortTableParam($table['table_number']));
 
         include_once __DIR__ . '/../view/tables/qr.php';
     }

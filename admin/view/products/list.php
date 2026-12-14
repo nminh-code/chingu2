@@ -26,17 +26,11 @@ include_once __DIR__ . '/../layouts/header.php';
                         type="text"
                         id="productSearchInput"
                         name="keyword"
-                        class="form-control"
-                        placeholder="Tìm món theo tên hoặc tiếng Hàn..."
-                        value="<?php
-                                if (isset($keyword)) {
-                                    echo htmlspecialchars($keyword);
-                                } else {
-                                    echo htmlspecialchars('');
-                                }
-                                ?>"
+                        class="form-control<?= empty($keyword) ? ' rounded-end' : '' ?>"
+                        placeholder="Tìm món theo tên, tiếng Hàn hoặc mô tả..."
+                        value="<?= htmlspecialchars($keyword ?? '') ?>"
                         autocomplete="off" />
-                    <button type="button" class="btn btn-outline-secondary" id="btnClearSearch" title="Xóa tìm kiếm" style="display: none;">
+                    <button type="button" class="btn btn-outline-secondary" id="btnClearSearch" title="Xóa tìm kiếm" style="<?= empty($keyword) ? 'display: none;' : '' ?>">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
@@ -72,13 +66,7 @@ include_once __DIR__ . '/../layouts/header.php';
 <div class="card mb-4 shadow-sm">
     <div class="card-header bg-white">
         <i class="fas fa-utensils text-primary me-1"></i>
-        <strong>Danh Sách Toàn Bộ Món Ăn (<?php
-                                            if (isset($products)) {
-                                                echo count($products);
-                                            } else {
-                                                echo count(([]));
-                                            }
-                                            ?> món)</strong>
+        <strong>Danh Sách Toàn Bộ Món Ăn (<span id="productCountText"><?= isset($products) ? count($products) : 0 ?></span> món)</strong>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -193,56 +181,90 @@ include_once __DIR__ . '/../layouts/header.php';
         const searchInput = document.getElementById('productSearchInput');
         const catSelect = document.getElementById('productCatSelect');
         const clearBtn = document.getElementById('btnClearSearch');
+        const countText = document.getElementById('productCountText');
+        const tbody = document.querySelector('#datatablesSimple tbody');
+
+        function normalizeText(str) {
+            return (str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd');
+        }
 
         function updateClearButton(keyword) {
-            if (!clearBtn) return;
-            clearBtn.style.display = keyword ? 'inline-block' : 'none';
+            const hasKeyword = Boolean(keyword);
+            if (clearBtn) {
+                clearBtn.style.display = hasKeyword ? 'inline-block' : 'none';
+            }
+            if (searchInput) {
+                searchInput.classList.toggle('rounded-end', !hasKeyword);
+            }
+        }
+
+        function toggleEmptyRow(visibleCount) {
+            if (!tbody) return;
+            let emptyRow = document.getElementById('emptySearchRow');
+            const hasDataRows = tbody.querySelectorAll('tr:not(#emptySearchRow) td:nth-child(3)').length > 0;
+            if (!hasDataRows) return;
+
+            if (visibleCount === 0) {
+                if (!emptyRow) {
+                    emptyRow = document.createElement('tr');
+                    emptyRow.id = 'emptySearchRow';
+                    emptyRow.innerHTML = `
+                        <td colspan="8" class="p-0 border-0">
+                            <div class="table-empty-state">
+                                <i class="fas fa-search text-secondary"></i>
+                                <div class="empty-title">Không tìm thấy món ăn nào</div>
+                                <div class="empty-desc">Không có món ăn nào khớp với từ khóa tìm kiếm hiện tại.</div>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(emptyRow);
+                }
+                emptyRow.style.display = '';
+            } else if (emptyRow) {
+                emptyRow.style.display = 'none';
+            }
         }
 
         function applyLiveFilter() {
-            const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
-            const selectedOption = catSelect && catSelect.selectedIndex >= 0
-                ? catSelect.options[catSelect.selectedIndex]
-                : null;
-            const selectedCatName = selectedOption && selectedOption.value
-                ? (selectedOption.dataset.catName || selectedOption.textContent).trim().toLowerCase()
-                : '';
+            const rawKeyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const normKeyword = normalizeText(rawKeyword);
 
-            updateClearButton(keyword);
+            updateClearButton(rawKeyword);
 
-            // Lọc từ khóa trực tiếp qua Simple-DataTables (danh mục đã được lọc chính xác từ server)
-            const datatableInput = document.querySelector('.datatable-input');
-            if (datatableInput) {
-                datatableInput.value = keyword;
-                datatableInput.dispatchEvent(new Event('input', {
-                    bubbles: true
-                }));
-                return;
-            }
+            const rows = document.querySelectorAll('#datatablesSimple tbody tr:not(#emptySearchRow)');
+            let visibleCount = 0;
 
-            if (window.adminDataTable && typeof window.adminDataTable.search === 'function') {
-                window.adminDataTable.search(keyword);
-                return;
-            }
-
-            // Fallback lọc DOM khi Simple-DataTables chưa khởi tạo
-            const rows = document.querySelectorAll('#datatablesSimple tbody tr');
             rows.forEach(row => {
                 if (row.cells.length <= 1) return;
-                const text = row.innerText.toLowerCase();
+
+                const nameCell = row.querySelector('td:nth-child(3)');
                 const catCell = row.querySelector('td:nth-child(4)');
-                const catText = catCell ? catCell.innerText.trim().toLowerCase() : '';
+                const rowText = ((nameCell ? nameCell.innerText : '') + ' ' + (catCell ? catCell.innerText : '')).toLowerCase();
+                const normRowText = normalizeText(rowText);
 
-                const matchKeyword = !keyword || text.includes(keyword);
-                const matchCat = !selectedCatName || catText === selectedCatName;
-
-                row.style.display = (matchKeyword && matchCat) ? '' : 'none';
+                const isMatch = !rawKeyword || rowText.includes(rawKeyword) || normRowText.includes(normKeyword);
+                row.style.display = isMatch ? '' : 'none';
+                if (isMatch) visibleCount++;
             });
+
+            if (countText) {
+                countText.textContent = visibleCount;
+            }
+            toggleEmptyRow(visibleCount);
         }
 
         if (searchInput) {
             updateClearButton(searchInput.value.trim());
             searchInput.addEventListener('input', applyLiveFilter);
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                }
+            });
         }
 
         if (catSelect && filterForm) {

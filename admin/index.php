@@ -42,7 +42,7 @@ if (!isset($_SESSION['employee'])) {
 
 $userRole = $_SESSION['employee']['role'] ?? 'staff';
 
-// Đặt trang mặc định theo vai trò (Bếp vào thẳng trang Quản lý đơn hàng)
+// Đặt trang mặc định theo vai trò (Bếp vào thẳng trang Quản lý đơn đặt)
 if (empty($_GET['act'])) {
     $act = ($userRole === 'kitchen') ? 'orders' : 'dashboard';
 }
@@ -136,7 +136,7 @@ switch ($act) {
         $tableController->viewQr();
         break;
 
-    // 5. Quản lý đơn hàng & xác nhận, thanh toán
+    // 5. Quản lý đơn đặt & xác nhận, thanh toán
     case 'orders':
         $orderController->index();
         break;

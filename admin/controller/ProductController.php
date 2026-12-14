@@ -4,9 +4,7 @@ require_once __DIR__ . '/../../model/Category.php';
 
 class ProductController
 {
-    /**
-     * Danh sách món ăn
-     */
+    // Danh sách món ăn
     public function index()
     {
         $categoryId = isset($_GET['cat']) ? intval($_GET['cat']) : null;
@@ -21,9 +19,7 @@ class ProductController
         include_once __DIR__ . '/../view/products/list.php';
     }
 
-    /**
-     * Thêm mới món ăn
-     */
+    // Thêm mới món ăn
     public function create()
     {
         $categories = Category::getAllCategories();
@@ -65,9 +61,7 @@ class ProductController
         include_once __DIR__ . '/../view/products/create.php';
     }
 
-    /**
-     * Chỉnh sửa món ăn
-     */
+    // Chỉnh sửa món ăn
     public function edit()
     {
         $id = intval($_GET['id'] ?? 0);
@@ -117,9 +111,7 @@ class ProductController
         include_once __DIR__ . '/../view/products/edit.php';
     }
 
-    /**
-     * Xóa món ăn
-     */
+    // Xóa món ăn
     public function delete()
     {
         $id = intval($_GET['id'] ?? 0);

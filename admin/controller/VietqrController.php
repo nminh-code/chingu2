@@ -7,9 +7,7 @@ class VietqrController {
         $this->configFile = __DIR__ . '/../../config/vietqr.json';
     }
 
-    /**
-     * Lấy cấu hình VietQR hiện tại
-     */
+    // Lấy cấu hình VietQR hiện tại
     private function getConfig() {
         $defaultConfig = [
             'bank_id' => 'MB',
@@ -29,9 +27,7 @@ class VietqrController {
         return $defaultConfig;
     }
 
-    /**
-     * Danh sách các ngân hàng phổ biến được hỗ trợ bởi VietQR
-     */
+    // Danh sách các ngân hàng phổ biến được hỗ trợ bởi VietQR
     public static function getSupportedBanks() {
         return [
             ['id' => 'MB', 'name' => 'MBBank - Ngân hàng Quân Đội', 'short' => 'MB'],
@@ -53,9 +49,7 @@ class VietqrController {
         ];
     }
 
-    /**
-     * Trang xem và chỉnh sửa cấu hình VietQR
-     */
+    // Trang xem và chỉnh sửa cấu hình VietQR
     public function index() {
         $config = $this->getConfig();
         $banks = self::getSupportedBanks();
@@ -66,9 +60,7 @@ class VietqrController {
         include_once __DIR__ . '/../view/vietqr/index.php';
     }
 
-    /**
-     * Cập nhật thông tin tài khoản ngân hàng & VietQR
-     */
+    // Cập nhật thông tin tài khoản ngân hàng & VietQR
     public function update() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $bankId = trim($_POST['bank_id'] ?? 'MB');

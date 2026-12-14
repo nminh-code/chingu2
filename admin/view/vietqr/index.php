@@ -190,7 +190,7 @@ $previewUrl = "https://img.vietqr.io/image/{$config['bank_id']}-{$config['accoun
                 </div>
 
                 <div class="text-muted small mt-3">
-                    <i class="fas fa-info-circle me-1 text-primary"></i> Khách hàng khi chọn hình thức thanh toán Chuyển khoản sẽ nhìn thấy mã QR này với số tiền chính xác theo từng đơn hàng.
+                    <i class="fas fa-info-circle me-1 text-primary"></i> Khách hàng khi chọn hình thức thanh toán Chuyển khoản sẽ nhìn thấy mã QR này với số tiền chính xác theo từng đơn đặt.
                 </div>
             </div>
         </div>

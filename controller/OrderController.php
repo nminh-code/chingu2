@@ -5,9 +5,7 @@ require_once __DIR__ . '/../model/Product.php';
 
 class OrderController
 {
-    /**
-     * Hiển thị trang xác nhận giỏ hàng & thanh toán
-     */
+    // Hiển thị trang xác nhận giỏ hàng & thanh toán
     public function index()
     {
         // Lấy danh sách bàn ăn
@@ -15,30 +13,39 @@ class OrderController
 
         // Nhận diện bàn khi truy cập ?pg=order&table=XX hoặc lấy từ session
         if (isset($_GET['table'])) {
-            $tableParam = trim($_GET['table']);
-            if (!empty($tableParam)) {
-                if (is_numeric($tableParam)) {
-                    $tableParam = "Bàn " . str_pad($tableParam, 2, '0', STR_PAD_LEFT);
-                } elseif (mb_stripos($tableParam, 'bàn') === false) {
-                    $tableParam = "Bàn " . $tableParam;
-                }
-                $_SESSION['current_table'] = $tableParam;
+            $tableObj = Table::findTableByParam($_GET['table']);
+            if ($tableObj) {
+                $_SESSION['current_table'] = $tableObj['table_number'];
+            } else {
+                // Số bàn không tồn tại trong DB -> quay về trang menu thường
+                unset($_SESSION['current_table']);
+                header('Location: index.php?pg=menu');
+                exit;
             }
         }
         $currentTable = $_SESSION['current_table'] ?? '';
+
+        // Lấy các đơn đặt đang phục vụ tại bàn để hiển thị trên nhãn header
+        $activeOrders = [];
+        if (!empty($currentTable)) {
+            $headerTableObj = Table::getTableByNumber($currentTable);
+            if ($headerTableObj) {
+                $activeOrders = Order::getActiveOrdersByTableId($headerTableObj['id']);
+            }
+        }
 
         // Nếu người dùng chủ động đặt món mới (từ menu sang với tham số ?new=1), dọn session đơn cũ
         if (isset($_GET['new'])) {
             unset($_SESSION['last_order']);
         }
 
-        // Kiểm tra xem có đơn hàng vừa tạo gần đây lưu trong session hay không (để reload trang không bị mất)
+        // Kiểm tra xem có đơn đặt vừa tạo gần đây lưu trong session hay không (để reload trang không bị mất)
         $lastOrder = null;
         if (!empty($_SESSION['last_order'])) {
             $lastOrder = $_SESSION['last_order'];
             if (!empty($lastOrder['order_code'])) {
                 $dbOrder = Order::getOrderByCode($lastOrder['order_code']);
-                // Chỉ giữ lại nếu đơn hàng thực sự tồn tại trong DB và đang trong quá trình phục vụ
+                // Chỉ giữ lại nếu đơn đặt thực sự tồn tại trong DB và đang trong quá trình phục vụ
                 if ($dbOrder && in_array($dbOrder['status'], ['pending', 'processing', 'delivering'])) {
                     $details = Order::getOrderDetails($dbOrder['id']);
                     $lastOrder['order_id'] = $dbOrder['id'];
@@ -68,9 +75,7 @@ class OrderController
         include_once __DIR__ . '/../view/order.php';
     }
 
-    /**
-     * Lưu đơn đặt món từ khách hàng bằng form POST
-     */
+    // Lưu đơn đặt món từ khách hàng bằng form POST
     public function submit()
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -105,7 +110,7 @@ class OrderController
             }
         }
 
-        // Tính tổng tiền đơn hàng
+        // Tính tổng tiền đơn đặt
         $totalAmount = 0;
         foreach ($cartItems as $item) {
             $qty = max(1, intval($item['qty'] ?? 1));
@@ -113,11 +118,11 @@ class OrderController
             $totalAmount += ($price * $qty);
         }
 
-        // Tạo mã đơn hàng
-        $orderCode = 'CG-' . strtoupper(substr(uniqid(), -4));
+        // Tạo mã đơn đặt tuần tự dạng CG-01, CG-02...
+        $orderCode = Order::generateNextOrderCode();
 
         try {
-            // Tạo đơn hàng
+            // Tạo đơn đặt
             $orderId = Order::createOrder(
                 $orderCode,
                 $tableId,
@@ -131,7 +136,7 @@ class OrderController
                 'pending'
             );
 
-            // Thêm từng món vào chi tiết đơn hàng
+            // Thêm từng món vào chi tiết đơn đặt
             foreach ($cartItems as $item) {
                 $name = $item['name'] ?? 'Món ăn';
                 $price = floatval($item['price'] ?? 0);
@@ -177,15 +182,13 @@ class OrderController
             header('Location: index.php?pg=order-status&code=' . urlencode($orderCode));
             exit;
         } catch (Exception $e) {
-            $_SESSION['order_error'] = 'Lỗi lưu đơn hàng: ' . $e->getMessage();
+            $_SESSION['order_error'] = 'Lỗi lưu đơn đặt: ' . $e->getMessage();
             header('Location: index.php?pg=order');
             exit;
         }
     }
 
-    /**
-     * Trang theo dõi trạng thái đơn hàng (Web Client)
-     */
+    // Trang theo dõi trạng thái đơn đặt (Web Client)
     public function status()
     {
         $rawCode = trim($_GET['code'] ?? '');
@@ -193,6 +196,8 @@ class OrderController
         $order = null;
         $orderDetails = [];
         $searchError = '';
+        $currentTable = $_SESSION['current_table'] ?? '';
+        $activeOrders = [];
 
         if (!empty($rawCode)) {
             $order = Order::getOrderByCode($orderCode);
@@ -203,8 +208,19 @@ class OrderController
 
             if ($order) {
                 $orderDetails = Order::getOrderDetails($order['id']);
+                if (!empty($order['table_id'])) {
+                    $currentTable = $order['table_number'] ?? $currentTable;
+                    $activeOrders = Order::getActiveOrdersByTableId($order['table_id']);
+                }
             } else {
-                $searchError = 'Không tìm thấy đơn hàng nào khớp với mã "' . htmlspecialchars($rawCode) . '". Quý khách vui lòng kiểm tra lại chính xác mã đơn!';
+                $searchError = 'Không tìm thấy đơn đặt nào khớp với mã "' . htmlspecialchars($rawCode) . '". Quý khách vui lòng kiểm tra lại chính xác mã đơn!';
+            }
+        }
+
+        if (empty($activeOrders) && !empty($currentTable)) {
+            $headerTableObj = Table::getTableByNumber($currentTable);
+            if ($headerTableObj) {
+                $activeOrders = Order::getActiveOrdersByTableId($headerTableObj['id']);
             }
         }
 

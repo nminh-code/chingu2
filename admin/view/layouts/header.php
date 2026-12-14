@@ -86,7 +86,7 @@
                         <div class="sb-sidenav-menu-heading">QUẢN LÝ VẬN HÀNH</div>
                         <a class="nav-link <?= strpos(($act ?? ''), 'order') !== false ? 'active' : '' ?>" href="index.php?act=orders">
                             <div class="sb-nav-link-icon"><i class="fas fa-clipboard-list"></i></div>
-                            Quản Lý Đơn Hàng
+                            Quản Lý Đơn Đặt
                         </a>
                         <?php if ($currentRole !== 'kitchen'): ?>
                             <a class="nav-link <?= strpos(($act ?? ''), 'table') !== false ? 'active' : '' ?>" href="index.php?act=tables">

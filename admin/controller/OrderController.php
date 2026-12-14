@@ -4,9 +4,7 @@ require_once __DIR__ . '/../../model/Table.php';
 
 class OrderController
 {
-    /**
-     * Danh sách đơn hàng
-     */
+    // Danh sách đơn đặt
     public function index()
     {
         $userRole = $_SESSION['employee']['role'] ?? 'staff';
@@ -34,9 +32,7 @@ class OrderController
         include_once __DIR__ . '/../view/orders/list.php';
     }
 
-    /**
-     * Xem chi tiết đơn hàng
-     */
+    // Xem chi tiết đơn đặt
     public function detail()
     {
         $id = intval($_GET['id'] ?? 0);
@@ -54,7 +50,7 @@ class OrderController
             $userRole === 'kitchen' &&
             !in_array($order['status'], ['preparing', 'completed'])
         ) {
-            $_SESSION['admin_error'] = 'Bếp không có quyền xem đơn hàng này!';
+            $_SESSION['admin_error'] = 'Bếp không có quyền xem đơn đặt này!';
             header('Location: index.php?act=orders');
             exit;
         }
@@ -72,9 +68,7 @@ class OrderController
         include_once __DIR__ . '/../view/orders/detail.php';
     }
 
-    /**
-     * Cập nhật trạng thái đơn (Xác nhận đơn, Bếp chuẩn bị, Đã phục vụ, Hoàn tất, Hủy)
-     */
+    // Cập nhật trạng thái đơn (Xác nhận đơn, Bếp chuẩn bị, Đã phục vụ, Hoàn tất, Hủy)
 
     public function updateStatus()
     {
@@ -85,7 +79,7 @@ class OrderController
         $order = Order::getOrderById($id);
 
         if (!$order) {
-            $_SESSION['admin_error'] = 'Không tìm thấy đơn hàng!';
+            $_SESSION['admin_error'] = 'Không tìm thấy đơn đặt!';
             header('Location: index.php?act=orders');
             exit;
         }
@@ -112,7 +106,7 @@ class OrderController
             !isset($allowedTransitions[$currentStatus]) ||
             !in_array($status, $allowedTransitions[$currentStatus])
         ) {
-            $_SESSION['admin_error'] = 'Không thể quay lại hoặc bỏ qua trạng thái đơn hàng!';
+            $_SESSION['admin_error'] = 'Không thể quay lại hoặc bỏ qua trạng thái đơn đặt!';
             header('Location: index.php?act=orders');
             exit;
         }
@@ -122,9 +116,9 @@ class OrderController
         $result = Order::updateOrderStatus($id, $status);
 
         if ($result) {
-            $_SESSION['admin_msg'] = 'Đã cập nhật trạng thái đơn hàng thành công!';
+            $_SESSION['admin_msg'] = 'Đã cập nhật trạng thái đơn đặt thành công!';
         } else {
-            $_SESSION['admin_error'] = 'Không thể cập nhật trạng thái đơn hàng!';
+            $_SESSION['admin_error'] = 'Không thể cập nhật trạng thái đơn đặt!';
         }
 
         if (isset($_GET['redirect'])) {
@@ -143,9 +137,7 @@ class OrderController
     }
 
 
-    /**
-     * Ghi nhận thanh toán (Tiền mặt hoặc Chuyển khoản)
-     */
+    // Ghi nhận thanh toán (Tiền mặt hoặc Chuyển khoản)
 
     public function updatePayment()
     {
@@ -164,7 +156,7 @@ class OrderController
         $order = Order::getOrderById($id);
 
         if (!$order) {
-            $_SESSION['admin_error'] = 'Không tìm thấy đơn hàng!';
+            $_SESSION['admin_error'] = 'Không tìm thấy đơn đặt!';
             header('Location: index.php?act=orders');
             exit;
         }
@@ -197,14 +189,12 @@ class OrderController
     }
 
 
-    /**
-     * Xóa đơn hàng hoàn toàn khỏi hệ thống
-     */
+    // Xóa đơn đặt hoàn toàn khỏi hệ thống
     public function delete()
     {
         $userRole = $_SESSION['employee']['role'] ?? 'staff';
         if ($userRole !== 'admin') {
-            $_SESSION['admin_error'] = 'Chỉ Quản trị viên (Admin) mới có quyền xóa đơn hàng!';
+            $_SESSION['admin_error'] = 'Chỉ Quản trị viên (Admin) mới có quyền xóa đơn đặt!';
             header('Location: index.php?act=orders');
             exit;
         }
@@ -216,7 +206,7 @@ class OrderController
                 Table::updateTableStatus($order['table_id'], 'available');
             }
             Order::deleteOrder($id);
-            $_SESSION['admin_msg'] = 'Đã xóa vĩnh viễn đơn hàng ' . Order::formatOrderCode($order['id'] ?? $id) . ' thành công!';
+            $_SESSION['admin_msg'] = 'Đã xóa vĩnh viễn đơn đặt ' . Order::getDisplayCode($order ?? ['id' => $id]) . ' thành công!';
         }
         header('Location: index.php?act=orders');
         exit;

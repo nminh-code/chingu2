@@ -133,6 +133,38 @@ body {
   padding: 0.7rem 0;
 }
 
+.header-order-notice-bar {
+  width: 100%;
+  background: rgba(243, 173, 51, 0.12);
+  border-top: 1px solid rgba(243, 173, 51, 0.25);
+  border-bottom: 1px solid rgba(243, 173, 51, 0.2);
+  color: #f3ad33;
+  font-size: 0.78rem;
+  text-align: center;
+  padding: 5px 12px;
+  margin-top: 0.55rem;
+}
+
+body.has-order-notice .menu-hero-header {
+  padding-top: 175px;
+}
+
+body.has-order-notice .order-page-wrapper.order-success-mode {
+  padding-top: 118px !important;
+}
+
+@media (max-width: 991.98px) {
+  body.has-order-notice .menu-hero-header {
+    padding-top: 138px;
+  }
+}
+
+@media (max-width: 575.98px) {
+  body.has-order-notice .menu-hero-header {
+    padding-top: 128px;
+  }
+}
+
 .custom-navbar .nav-link {
   color: #fff !important;
   font-size: 0.95rem;
@@ -1081,7 +1113,7 @@ body {
 .album-img-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
+  aspect-ratio: 1 / 1;
   overflow: hidden;
   background-color: #221f20;
 }
@@ -1560,7 +1592,7 @@ body {
 
 .btn-flyout-close {
   top: 16px;
-  left: 16px;
+  right: 16px;
 }
 
 .flyout-drag-handle {
@@ -1623,44 +1655,6 @@ body {
   height: 1px;
   background: rgba(255, 255, 255, 0.1);
   margin: 12px 0 16px 0;
-}
-
-.flyout-section-label {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #ffffff;
-  margin: 0;
-}
-
-.flyout-badge-optional {
-  background: rgba(255, 255, 255, 0.08);
-  color: rgba(255, 255, 255, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  font-size: 0.75rem;
-  padding: 4px 10px;
-  border-radius: 50px;
-  font-weight: 500;
-}
-
-.flyout-note-textarea {
-  border: 1px solid rgba(255, 255, 255, 0.15) !important;
-  border-radius: 14px !important;
-  padding: 12px 14px !important;
-  font-size: 0.9rem !important;
-  color: #ffffff !important;
-  resize: none;
-  background: #121011 !important;
-  width: 100%;
-}
-
-.flyout-note-textarea:focus {
-  border-color: var(--primary-red) !important;
-  box-shadow: 0 0 0 3px rgba(184, 27, 36, 0.25) !important;
-  outline: none;
-}
-
-.flyout-note-textarea::placeholder {
-  color: rgba(255, 255, 255, 0.4) !important;
 }
 
 /* Bộ điều khiển số lượng (Quantity Stepper) */
@@ -1894,12 +1888,7 @@ body {
 
 /* Đệm chân trang menu khi có thanh Giỏ hàng nổi để vừa khít, không che món cuối */
 body.has-floating-cart {
-  padding-bottom: calc(85px + env(safe-area-inset-bottom, 0px));
-}
-
-body.has-floating-cart main {
-  padding-bottom: calc(3rem + 85px) !important;
-  transition: padding-bottom 0.3s ease;
+  padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Đẩy Toast lên khi có thanh Giỏ hàng nổi */
@@ -2221,6 +2210,10 @@ body.has-floating-cart .food-toast-alert {
   position: relative;
 }
 
+body.has-order-notice .order-hero-banner {
+  padding-top: 138px !important;
+}
+
 .order-hero-banner .menu-hero-title {
   font-size: 2.2rem;
 }
@@ -2249,8 +2242,7 @@ body.has-floating-cart .food-toast-alert {
 
 .order-page-wrapper {
   background-color: #121011;
-  min-height: 85vh;
-  padding-bottom: calc(115px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: 1.5rem;
 }
 
 .order-box-card {
@@ -2335,107 +2327,6 @@ body.has-floating-cart .food-toast-alert {
   font-size: 1.05rem;
 }
 
-/* Bộ hai nút hình thức thanh toán */
-.payment-methods-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-@media (max-width: 576px) {
-  .payment-methods-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.payment-method-btn {
-  background: #141213;
-  border: 1.5px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
-  padding: 1.25rem 1rem;
-  color: #ffffff;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  transition: all 0.25s ease;
-  position: relative;
-  user-select: none;
-}
-
-.payment-method-btn:hover {
-  background: #1f1b1c;
-  border-color: rgba(255, 255, 255, 0.35);
-  transform: translateY(-2px);
-}
-
-.payment-method-btn.active {
-  background: rgba(184, 27, 36, 0.15);
-  border-color: var(--primary-red);
-  box-shadow: 0 0 0 2px rgba(184, 27, 36, 0.4);
-}
-
-.payment-method-btn .method-icon {
-  font-size: 1.8rem;
-  margin-bottom: 0.5rem;
-  transition: transform 0.25s ease;
-}
-
-.payment-method-btn.active .method-icon {
-  transform: scale(1.1);
-}
-
-.payment-method-btn .method-name {
-  font-weight: 700;
-  font-size: 1rem;
-  color: #ffffff;
-  margin-bottom: 0.25rem;
-}
-
-.payment-method-btn .method-desc {
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
-  line-height: 1.3;
-}
-
-.payment-method-btn .method-check-badge {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  color: var(--primary-red);
-  font-size: 1.1rem;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.payment-method-btn.active .method-check-badge {
-  opacity: 1;
-}
-
-/* Khung chi tiết thanh toán chuyển khoản */
-.bank-transfer-details {
-  background: #121011;
-  border: 1px solid rgba(243, 173, 51, 0.25);
-  border-radius: 16px;
-  padding: 1.5rem;
-  margin-top: 1.25rem;
-  display: none;
-}
-
-.bank-transfer-details.show {
-  display: block;
-}
-
-.bank-qr-img {
-  width: 170px;
-  height: 170px;
-  border-radius: 12px;
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  background: #ffffff;
-  padding: 6px;
-}
-
 /* Nút đặt món cuối cùng */
 .btn-order-submit {
   width: 100%;
@@ -2462,24 +2353,6 @@ body.has-floating-cart .food-toast-alert {
 
 .btn-order-submit:active {
   transform: translateY(0);
-}
-
-.order-dining-type-btn {
-  background: #151314;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.8);
-  border-radius: 30px;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: all 0.2s ease;
-}
-
-.order-dining-type-btn.active {
-  background: var(--primary-red);
-  border-color: var(--primary-red);
-  color: #ffffff;
-  box-shadow: 0 2px 10px rgba(184, 27, 36, 0.4);
 }
 
 /* ==========================================================================
@@ -2553,6 +2426,10 @@ body.has-floating-cart .food-toast-alert {
     padding-top: 85px !important;
     padding-bottom: 20px !important;
   }
+
+  body.has-order-notice .order-hero-banner {
+    padding-top: 125px !important;
+  }
 }
 
 @media (max-width: 575.98px) {
@@ -2560,6 +2437,10 @@ body.has-floating-cart .food-toast-alert {
   .order-hero-banner {
     padding-top: 75px !important;
     padding-bottom: 14px !important;
+  }
+
+  body.has-order-notice .order-hero-banner {
+    padding-top: 118px !important;
   }
 
   .order-hero-banner .menu-hero-title {
@@ -2622,58 +2503,6 @@ body.has-floating-cart .food-toast-alert {
   .cart-stepper-qty {
     min-width: 22px !important;
     font-size: 0.9rem !important;
-  }
-
-  /* Hai nút hình thức thanh toán dạng lưới 2 cột gọn gàng */
-  .payment-methods-grid {
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-  }
-
-  .payment-method-btn {
-    padding: 0.85rem 0.5rem !important;
-    border-radius: 12px !important;
-  }
-
-  .payment-method-btn .method-icon {
-    font-size: 1.4rem !important;
-    margin-bottom: 0.35rem !important;
-  }
-
-  .payment-method-btn .method-name {
-    font-size: 0.9rem !important;
-    margin-bottom: 2px !important;
-  }
-
-  .payment-method-btn .method-desc {
-    font-size: 0.72rem !important;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .payment-method-btn .method-check-badge {
-    top: 6px !important;
-    right: 6px !important;
-    font-size: 0.9rem !important;
-  }
-
-  /* Khung QR Code & Ngân hàng */
-  .bank-transfer-details {
-    padding: 1rem 0.85rem !important;
-    border-radius: 14px !important;
-  }
-
-  .bank-qr-img {
-    width: 145px !important;
-    height: 145px !important;
-  }
-
-  /* Form thông tin khách */
-  .order-dining-type-btn {
-    padding: 0.4rem 0.9rem !important;
-    font-size: 0.85rem !important;
   }
 
   .form-control-custom {

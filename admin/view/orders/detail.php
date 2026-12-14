@@ -1,6 +1,6 @@
 <?php
-$displayOrderCode = 'CG' . str_pad($order['id'], 2, '0', STR_PAD_LEFT);
-$pageTitle = "Chi Tiết Đơn Hàng " . $displayOrderCode . " • Chingu Admin";
+$displayOrderCode = Order::getDisplayCode($order);
+$pageTitle = "Chi Tiết Đơn Đặt " . $displayOrderCode . " • Chingu Admin";
 include_once __DIR__ . '/../layouts/header.php';
 
 $statusMap = [
@@ -11,35 +11,28 @@ $statusMap = [
     'cancelled' => ['label' => 'Đã Hủy', 'class' => 'bg-danger text-white', 'icon' => 'fas fa-times-circle']
 ];
 $curr = $statusMap[$order['status']] ?? ['label' => $order['status'], 'class' => 'bg-secondary text-white', 'icon' => 'fas fa-info-circle'];
-
-$step = 1;
-if ($order['status'] === 'preparing') $step = 2;
-elseif ($order['status'] === 'served') $step = 3;
-elseif ($order['status'] === 'completed') $step = 4;
-elseif ($order['status'] === 'cancelled') $step = 0;
 ?>
 
-<div class="d-flex justify-content-between align-items-center mt-4 mb-2">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-4 mb-4">
     <div>
-        <h1 class="h3 mb-0">
-            Đơn Hàng: <span class="text-primary"><?= $displayOrderCode ?></span> <small class="text-muted">Thời gian tạo: <?= date('H:i - d/m/Y', strtotime($order['created_at'])) ?></small>
+        <h1 class="h3 mb-1">
+            Đơn Đặt: <span class="text-primary"><?= $displayOrderCode ?></span>
+        </h1>
+        <div class="text-muted small">
+            <i class="far fa-clock me-1"></i>Thời gian tạo: <?= date('H:i - d/m/Y', strtotime($order['created_at'])) ?>
+        </div>
     </div>
-    <div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
         <span class="badge <?= $curr['class'] ?> px-3 py-2 fs-6">
             <i class="<?= $curr['icon'] ?> me-1"></i> <?= $curr['label'] ?>
         </span>
+        <a href="index.php?act=orders" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Danh Sách Đơn
+        </a>
     </div>
 </div>
 
-</div>
-<div class="d-flex justify-content-end mb-4">
-    <a href="index.php?act=orders"
-        class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-1"></i>
-        Danh Sách Đơn
-    </a>
-</div>
-<div class="row">
+<div class="row g-4">
     <!-- CỘT TRÁI: DANH SÁCH MÓN ĂN TRONG ĐƠN -->
     <div class="col-lg-8">
         <div class="card mb-4 shadow-sm">
@@ -89,7 +82,7 @@ elseif ($order['status'] === 'cancelled') $step = 0;
                                         <div class="table-empty-state">
                                             <i class="fas fa-receipt text-secondary"></i>
                                             <div class="empty-title">Không có chi tiết món ăn</div>
-                                            <div class="empty-desc">Đơn hàng này hiện chưa có danh sách món ăn chi tiết.</div>
+                                            <div class="empty-desc">Đơn đặt này hiện chưa có danh sách món ăn chi tiết.</div>
                                         </div>
                                     </td>
                                 </tr>
@@ -115,20 +108,15 @@ elseif ($order['status'] === 'cancelled') $step = 0;
         </div>
     </div>
 
-    <!-- CỘT PHẢI: THÔNG TIN KHÁCH HÀNG & THAO TÁC XỬ LÝ -->
+    <!-- CỘT PHẢI: THÔNG TIN ĐƠN ĐẶT -->
     <div class="col-lg-4">
-        <!-- Khối Thông Tin Bàn & Khách -->
+        <!-- Khối Thông Tin Đơn Đặt -->
         <div class="card mb-4 shadow-sm">
             <div class="card-header bg-white">
                 <i class="fas fa-info-circle text-primary me-1"></i>
-                <strong>Thông Tin Bàn & Khách Hàng</strong>
+                <strong>Thông Tin Đơn Đặt</strong>
             </div>
             <div class="card-body">
-                <div class="mb-3">
-                    <span class="text-muted small d-block">Khách hàng:</span>
-                    <strong class="fs-6"><?= htmlspecialchars($order['customer_name']) ?></strong>
-                </div>
-
                 <div class="mb-3">
                     <span class="text-muted small d-block">Vị trí phục vụ:</span>
                     <strong class="text-primary fs-6">
@@ -136,14 +124,16 @@ elseif ($order['status'] === 'cancelled') $step = 0;
                     </strong>
                 </div>
 
-                <?php if (!empty($order['note'])): ?>
-                    <div class="mb-3">
-                        <span class="text-muted small d-block">Ghi chú của khách:</span>
+                <div class="mb-3">
+                    <span class="text-muted small d-block">Ghi chú:</span>
+                    <?php if (!empty($order['note'])): ?>
                         <div class="p-2 bg-light rounded border text-muted small mt-1">
                             <?= htmlspecialchars($order['note']) ?>
                         </div>
-                    </div>
-                <?php endif; ?>
+                    <?php else: ?>
+                        <span class="text-muted small">Không có</span>
+                    <?php endif; ?>
+                </div>
 
                 <hr />
 
@@ -158,7 +148,6 @@ elseif ($order['status'] === 'cancelled') $step = 0;
                         <span class="badge bg-warning text-dark px-3 py-2 fs-6">
                             <i class="far fa-clock me-1"></i> CHƯA THANH TOÁN
                         </span>
-                        <div class="text-muted small mt-1">Phương thức dự kiến: <?= $order['payment_method'] === 'bank' ? 'Chuyển Khoản' : 'Tiền Mặt' ?></div>
                     <?php endif; ?>
                 </div>
             </div>

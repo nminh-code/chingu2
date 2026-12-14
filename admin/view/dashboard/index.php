@@ -93,13 +93,13 @@ include_once __DIR__ . '/../layouts/header.php';
 </div>
 
 <div class="row">
-    <!-- CỘT TRÁI: DANH SÁCH ĐƠN HÀNG MỚI NHẤT -->
+    <!-- CỘT TRÁI: DANH SÁCH ĐƠN ĐẶT MỚI NHẤT -->
     <div class="col-xl-8">
         <div class="card mb-4 shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center bg-white">
                 <div>
                     <i class="fas fa-clock text-warning me-1"></i>
-                    <strong>Đơn Hàng Mới Nhất</strong>
+                    <strong>Đơn Đặt Mới Nhất</strong>
                 </div>
                 <a href="index.php?act=orders" class="btn btn-sm btn-outline-primary">
                     Xem tất cả <i class="fas fa-arrow-right ms-1"></i>
@@ -133,13 +133,13 @@ include_once __DIR__ . '/../layouts/header.php';
                                     ?>
                                     <tr>
                                         <td>
-                                            <strong class="text-primary"><?= Order::formatOrderCode($od['id']) ?></strong>
+                                            <strong class="text-primary"><?= htmlspecialchars(Order::getDisplayCode($od)) ?></strong>
                                             <div class="text-muted small"><?= date('H:i d/m', strtotime($od['created_at'])) ?></div>
                                         </td>
                                         <td>
                                             <div class="fw-semibold"><?= htmlspecialchars($od['customer_name']) ?></div>
                                             <?php if (!empty($od['note'])): ?>
-                                                <small class="text-muted fst-italic"><?= htmlspecialchars($od['note']) ?></small>
+                                                <small class="text-muted fst-italic d-block text-break" style="max-width: 240px; white-space: normal; overflow-wrap: anywhere;"><?= nl2br(htmlspecialchars($od['note'])) ?></small>
                                             <?php endif; ?>
                                         </td>
                                         <td>
@@ -172,8 +172,8 @@ include_once __DIR__ . '/../layouts/header.php';
                                     <td colspan="6" class="p-0 border-0">
                                         <div class="table-empty-state">
                                             <i class="fas fa-clipboard-check text-secondary"></i>
-                                            <div class="empty-title">Chưa có đơn hàng nào hôm nay</div>
-                                            <div class="empty-desc">Các đơn hàng mới phát sinh sẽ được hiển thị trực tiếp tại đây.</div>
+                                            <div class="empty-title">Chưa có đơn đặt nào hôm nay</div>
+                                            <div class="empty-desc">Các đơn đặt mới phát sinh sẽ được hiển thị trực tiếp tại đây.</div>
                                         </div>
                                     </td>
                                 </tr>

@@ -2,9 +2,7 @@
 require_once __DIR__ . '/../../model/Employee.php';
 
 class AuthController {
-    /**
-     * Hiển thị trang đăng nhập
-     */
+    // Hiển thị trang đăng nhập
     public function login() {
         if (isset($_SESSION['employee'])) {
             $target = (($_SESSION['employee']['role'] ?? '') === 'kitchen') ? 'orders' : 'dashboard';
@@ -16,9 +14,7 @@ class AuthController {
         include_once __DIR__ . '/../view/auth/login.php';
     }
 
-    /**
-     * Xử lý xác thực đăng nhập
-     */
+    // Xử lý xác thực đăng nhập
     public function doLogin() {
         $username = trim($_POST['username'] ?? '');
         $password = trim($_POST['password'] ?? '');
@@ -48,9 +44,7 @@ class AuthController {
         }
     }
 
-    /**
-     * Đăng xuất
-     */
+    // Đăng xuất
     public function logout() {
         unset($_SESSION['employee']);
         header('Location: index.php?act=login');

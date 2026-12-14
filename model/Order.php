@@ -3,14 +3,36 @@ require_once __DIR__ . '/pdo.php';
 
 class Order
 {
-    // Định dạng mã đơn hàng hiển thị
+    // Định dạng mã đơn đặt hiển thị (CG-01, CG-02, ...)
     public static function formatOrderCode($id)
     {
-        return 'CG' . str_pad($id, 2, '0', STR_PAD_LEFT);
+        return 'CG-' . str_pad($id, 2, '0', STR_PAD_LEFT);
     }
-    /**
-     * Tạo mới đơn đặt món
-     */
+
+    // Lấy mã đơn đặt để hiển thị (ưu tiên order_code trong DB)
+    public static function getDisplayCode($order)
+    {
+        if (!empty($order['order_code'])) {
+            return $order['order_code'];
+        }
+        return self::formatOrderCode($order['id'] ?? 0);
+    }
+
+    // Tạo mã đơn đặt tiếp theo bắt đầu từ CG-01
+    public static function generateNextOrderCode()
+    {
+        $sql = "SELECT order_code FROM orders WHERE order_code REGEXP '^CG-[0-9]+$'";
+        $rows = pdo_query($sql);
+        $maxNum = 0;
+        foreach ($rows as $row) {
+            $num = intval(substr($row['order_code'], 3));
+            if ($num > $maxNum) {
+                $maxNum = $num;
+            }
+        }
+        return self::formatOrderCode($maxNum + 1);
+    }
+    // Tạo mới đơn đặt món
     public static function createOrder($orderCode, $tableId, $userId, $customerName, $customerPhone, $totalAmount, $note, $paymentMethod = 'cash', $paymentStatus = 'unpaid', $status = 'pending')
     {
         $sql = "INSERT INTO orders (order_code, table_id, user_id, customer_name, customer_phone, total_amount, note, payment_method, payment_status, status) 
@@ -18,9 +40,7 @@ class Order
         return pdo_execute_return_id($sql, $orderCode, $tableId, $userId, $customerName, $customerPhone, $totalAmount, $note, $paymentMethod, $paymentStatus, $status);
     }
 
-    /**
-     * Thêm chi tiết món ăn vào đơn hàng
-     */
+    // Thêm chi tiết món ăn vào đơn đặt
     public static function addOrderDetail($orderId, $productId, $productName, $price, $quantity, $subtotal, $note = '')
     {
         $sql = "INSERT INTO order_details (order_id, product_id, product_name, price, quantity, subtotal, note) 
@@ -28,9 +48,7 @@ class Order
         return pdo_execute_return_id($sql, $orderId, $productId, $productName, $price, $quantity, $subtotal, $note);
     }
 
-    /**
-     * Lấy danh sách tất cả đơn hàng (có thể lọc theo trạng thái, ngày)
-     */
+    // Lấy danh sách tất cả đơn đặt (có thể lọc theo trạng thái, ngày)
     public static function getAllOrders($status = null, $keyword = null)
     {
         $sql = "SELECT o.*, t.table_number 
@@ -59,9 +77,7 @@ class Order
         }
         return pdo_query($sql);
     }
-    /**
-     * Lấy danh sách đơn hàng dành riêng cho Bếp
-     */
+    // Lấy danh sách đơn đặt dành riêng cho Bếp
     public static function getKitchenOrders()
     {
         $sql = "SELECT o.*, t.table_number
@@ -78,9 +94,7 @@ class Order
 
         return pdo_query($sql);
     }
-    /**
-     * Lấy thông tin 1 đơn hàng theo ID
-     */
+    // Lấy thông tin 1 đơn đặt theo ID
     public static function getOrderById($id)
     {
         $sql = "SELECT o.*, t.table_number 
@@ -90,9 +104,17 @@ class Order
         return pdo_query_one($sql, $id);
     }
 
-    /**
-     * Lấy thông tin 1 đơn hàng theo Mã đơn (Order Code)
-     */
+    // Lấy danh sách đơn đặt đang phục vụ của 1 bàn
+    public static function getActiveOrdersByTableId($tableId)
+    {
+        $sql = "SELECT id, order_code, status, total_amount, created_at
+                FROM orders
+                WHERE table_id = ? AND status NOT IN ('completed', 'cancelled')
+                ORDER BY id DESC";
+        return pdo_query($sql, $tableId);
+    }
+
+    // Lấy thông tin 1 đơn đặt theo Mã đơn (Order Code)
     public static function getOrderByCode($orderCode)
     {
         $sql = "SELECT o.*, t.table_number 
@@ -102,9 +124,7 @@ class Order
         return pdo_query_one($sql, $orderCode);
     }
 
-    /**
-     * Lấy danh sách chi tiết các món của 1 đơn hàng
-     */
+    // Lấy danh sách chi tiết các món của 1 đơn đặt
     public static function getOrderDetails($orderId)
     {
         $sql = "SELECT od.*, p.image, p.korean_name 
@@ -115,14 +135,12 @@ class Order
         return pdo_query($sql, $orderId);
     }
 
-    /**
-     * Cập nhật trạng thái đơn hàng ('pending', 'preparing', 'served', 'completed', 'cancelled')
-     */
+    // Cập nhật trạng thái đơn đặt ('pending', 'preparing', 'served', 'completed', 'cancelled')
 
     public static function updateOrderStatus($id, $status)
     {
 
-        // Lấy đơn hàng hiện tại
+        // Lấy đơn đặt hiện tại
         $order = self::getOrderById($id);
 
         if (!$order) {
@@ -187,9 +205,7 @@ class Order
     }
 
 
-    /**
-     * Cập nhật trạng thái thanh toán ('unpaid', 'paid')
-     */
+    // Cập nhật trạng thái thanh toán ('unpaid', 'paid')
 
     public static function updatePaymentStatus($id, $paymentStatus, $paymentMethod = null)
     {
@@ -223,9 +239,7 @@ class Order
     }
 
 
-    /**
-     * Lấy thống kê tổng quan doanh thu và số lượng đơn
-     */
+    // Lấy thống kê tổng quan doanh thu và số lượng đơn
     public static function getOrderStatistics()
     {
         $sql = "SELECT 
@@ -240,9 +254,7 @@ class Order
         return pdo_query_one($sql);
     }
 
-    /**
-     * Xóa đơn hàng và toàn bộ chi tiết món của đơn
-     */
+    // Xóa đơn đặt và toàn bộ chi tiết món của đơn
     public static function deleteOrder($id)
     {
         $sqlDetails = "DELETE FROM order_details WHERE order_id = ?";

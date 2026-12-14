@@ -25,25 +25,77 @@
   <link rel="stylesheet" href="public/css/style.css" />
 </head>
 
-<body>
+<?php $showOrderNotice = !empty($currentTable) && !empty($activeOrders); ?>
+<body class="<?= $showOrderNotice ? 'has-order-notice' : '' ?>">
 
   <!-- Header / Navbar -->
-  <nav class="navbar custom-navbar order-navbar">
-    <div class="container">
+  <nav class="navbar custom-navbar order-navbar<?= $showOrderNotice ? ' pb-0' : '' ?>">
+    <div class="container d-flex align-items-center justify-content-between">
       <a class="navbar-brand text-white fw-bold d-flex align-items-center gap-2" href="index.php">
         <span>CHINGU <small class="fw-normal text-warning">RESTAURANT</small></span>
       </a>
+
+      <?php if (!empty($currentTable)): ?>
+        <?php
+        $headerStatusMap = [
+          'pending' => 'Chờ xác nhận',
+          'preparing' => 'Đang nấu',
+          'served' => 'Đã phục vụ',
+        ];
+        ?>
+        <!-- Huy hiệu bàn ăn + dropdown các đơn đang đặt -->
+        <div class="dropdown header-table-badge d-flex align-items-center">
+          <button
+            type="button"
+            class="btn badge bg-warning text-dark px-3 py-2 rounded-pill fw-bold shadow-sm d-inline-flex align-items-center gap-1 border-0"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            style="font-size: 0.9rem; letter-spacing: 0.3px;">
+            <span id="headerDisplayTableName"><?= htmlspecialchars($currentTable) ?></span>
+            <?php if (!empty($activeOrders)): ?>
+              <span>(<?= count($activeOrders) ?>)</span>
+            <?php endif; ?>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end dropdown-menu-dark shadow-lg border border-secondary border-opacity-25 mt-2" style="min-width: 240px;">
+            <h6 class="dropdown-header text-warning small fw-bold">
+              Đơn đang đặt (<?= count($activeOrders ?? []) ?>)
+            </h6>
+            <?php if (!empty($activeOrders)): ?>
+              <?php foreach ($activeOrders as $ao): ?>
+                <?php
+                $aoCode = Order::getDisplayCode($ao);
+                $aoStatus = $headerStatusMap[$ao['status']] ?? $ao['status'];
+                ?>
+                <a class="dropdown-item d-flex justify-content-between align-items-center py-2 small" href="index.php?pg=order-status&code=<?= urlencode($aoCode) ?>">
+                  <span>
+                    <strong class="text-warning"><?= htmlspecialchars($aoCode) ?></strong>
+                    <span class="text-white-50 ms-1">• <?= htmlspecialchars($aoStatus) ?></span>
+                  </span>
+                  <span class="text-white-50 ms-2"><?= date('H:i', strtotime($ao['created_at'])) ?></span>
+                </a>
+              <?php endforeach; ?>
+            <?php else: ?>
+              <div class="px-3 py-2 text-white-50 small">Chưa có đơn nào đang đặt</div>
+            <?php endif; ?>
+          </div>
+        </div>
+      <?php endif; ?>
     </div>
+    <?php if ($showOrderNotice): ?>
+      <div class="header-order-notice-bar">
+        Theo dõi các đơn đã đặt tại nút nhãn bàn màu vàng <i class="bi bi-arrow-up ms-1"></i>
+      </div>
+    <?php endif; ?>
   </nav>
 
   <!-- Hero Banner -->
   <header class="menu-hero-header order-hero-banner">
     <div class="container text-center">
-      <h1 class="menu-hero-title mb-0">Trạng Thái Đơn Hàng</h1>
+      <h1 class="menu-hero-title mb-0">Trạng Thái Đơn Đặt</h1>
     </div>
   </header>
 
-  <main class="order-page-wrapper py-4 py-lg-5">
+  <main class="order-page-wrapper py-3 py-lg-4">
     <div class="container" style="max-width: 680px;">
 
       <?php if (!empty($order)): ?>
@@ -69,11 +121,11 @@
         <div class="order-box-card mb-4 text-center">
           <div class="text-start mb-2">
             <span class="text-white-50 small">Mã đơn đặt món:</span>
-            <h4 class="text-warning fw-bold mb-0"><?= Order::formatOrderCode($order['id']) ?></h4>
+            <h4 class="text-warning fw-bold mb-0"><?= htmlspecialchars(Order::getDisplayCode($order)) ?></h4>
           </div>
 
           <?php if ($order['status'] !== 'cancelled'): ?>
-            <!-- Thanh tiến trình đơn hàng -->
+            <!-- Thanh tiến trình đơn đặt -->
             <div class="order-progress-track d-flex justify-content-between position-relative my-4">
               <div class="track-step <?= $step > 1 ? 'completed' : ($step === 1 ? 'active' : '') ?>">
                 <div class="step-dot">
@@ -106,7 +158,7 @@
           <?php else: ?>
             <div class="alert alert-danger py-2 px-3 rounded-3 my-3 text-center border-0 shadow-sm">
               <div class="fw-bold mb-1" style="font-size: 0.95rem;">
-                <i class="bi bi-x-circle-fill me-1"></i> Đơn hàng này đã bị hủy bởi quản lý.
+                <i class="bi bi-x-circle-fill me-1"></i> Đơn đặt này đã bị hủy bởi quản lý.
               </div>
               <div class="small opacity-90" style="font-size: 0.82rem; line-height: 1.45;">
                 Nếu quý khách đã thanh toán, vui lòng đến quầy thu ngân để tiến hành hoàn tiền.
@@ -125,43 +177,46 @@
             </div>
           </div>
 
-          <?php if ($order['status'] !== 'completed' && $order['status'] !== 'cancelled'): ?>
-            <!-- Tự động làm mới trạng thái -->
-            <div class="d-flex align-items-center justify-content-center gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25 text-white-50 small">
-              <span class="spinner-grow spinner-grow-sm text-warning" role="status"></span>
-              <span id="refreshTimerContainer">
-                <span id="refreshTimerNormal">Tự động cập nhật sau <strong id="refreshCountdown" class="text-warning">15</strong>s</span>
-                <span id="refreshTimerPaused" class="text-warning fw-semibold" style="display: none;">
-                  <i class="bi bi-pause-circle-fill me-1"></i>Đang mở thanh toán (Tạm dừng làm mới)
-                </span>
-              </span>
-              <button type="button" class="btn btn-link btn-sm text-decoration-none text-white-50 p-0 ms-2" onclick="window.location.reload();" title="Làm mới ngay">
-                <i class="bi bi-arrow-clockwise"></i> Làm mới
+          <?php
+          $tableForMenu = $order['table_number'] ?? $currentTable ?? '';
+          $orderMoreUrl = Table::buildMenuUrl($tableForMenu);
+          $canPay = ($order['payment_status'] !== 'paid' && $order['status'] !== 'cancelled');
+          ?>
+          <div class="d-grid gap-2 mt-3 pt-3 border-top border-secondary border-opacity-25" style="grid-template-columns: <?= $canPay ? '1fr 1fr' : '1fr' ?>;">
+            <?php if ($canPay): ?>
+              <button type="button" class="btn btn-warning w-100 rounded-pill py-2 fw-bold text-dark d-flex align-items-center justify-content-center gap-2 shadow-sm" onclick="openPaymentFlyout()">
+                <i class="bi bi-wallet2"></i> Thanh toán
               </button>
-            </div>
-          <?php endif; ?>
+            <?php endif; ?>
+            <a href="<?= htmlspecialchars($orderMoreUrl) ?>" class="btn btn-outline-warning w-100 rounded-pill py-2 fw-bold d-flex align-items-center justify-content-center gap-2">
+              <i class="bi bi-plus-circle"></i> Đặt tiếp
+            </a>
+          </div>
+
         </div>
 
-        <!-- Thông tin bàn & khách hàng -->
+        <!-- Thông tin đơn đặt -->
         <div class="order-box-card mb-4">
           <div class="order-box-header">
             <h4 class="order-box-title">
-              <i class="bi bi-person-badge text-warning"></i> Thông Tin Khách Hàng
+              <i class="bi bi-receipt text-warning"></i> Thông Tin Đơn Đặt
             </h4>
           </div>
           <div class="row g-2 text-white-50 small">
-            <div class="col-12">Khách hàng: <strong class="text-white"><?= htmlspecialchars($order['customer_name']) ?></strong></div>
-            <div class="col-12">Vị trí: <strong class="text-warning"><?= htmlspecialchars($order['table_number'] ?? 'Chưa chọn bàn') ?></strong></div>
-            <?php if (!empty($order['note'])): ?>
-              <div class="col-12 mt-2 pt-2 border-top border-secondary border-opacity-25">
-                Ghi chú: <em class="text-white"><?= htmlspecialchars($order['note']) ?></em>
-              </div>
-            <?php endif; ?>
+            <div class="col-12 d-flex justify-content-between align-items-start gap-3">
+              <span class="flex-shrink-0">Ghi chú:</span>
+              <span class="text-start text-break flex-grow-1 <?= !empty($order['note']) ? 'text-white fst-italic' : 'text-white-50' ?>" style="min-width: 0; overflow-wrap: anywhere;">
+                <?= !empty($order['note']) ? nl2br(htmlspecialchars($order['note'])) : 'Không có' ?>
+              </span>
+            </div>
             <div class="col-12 mt-2 pt-2 border-top border-secondary border-opacity-25 d-flex justify-content-between align-items-center flex-wrap gap-1">
               <span>Trạng thái thanh toán:</span>
               <span class="badge <?= $order['payment_status'] === 'paid' ? 'bg-success' : 'bg-warning text-dark' ?> rounded-pill px-3 py-1">
-                <?= $order['payment_status'] === 'paid' ? 'Đã Thanh Toán' : 'Chưa Thanh Toán' ?>
-                (<?= $order['payment_method'] === 'bank' ? 'Chuyển Khoản' : 'Tiền Mặt' ?>)
+                <?php if ($order['payment_status'] === 'paid'): ?>
+                  Đã Thanh Toán (<?= $order['payment_method'] === 'bank' ? 'Chuyển Khoản' : 'Tiền Mặt' ?>)
+                <?php else: ?>
+                  Chưa Thanh Toán
+                <?php endif; ?>
               </span>
             </div>
           </div>
@@ -194,42 +249,39 @@
             <span class="text-white-50">Tổng thanh toán:</span>
             <span class="text-warning fw-bold fs-5"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</span>
           </div>
-
-          <?php if ($order['payment_status'] !== 'paid' && $order['status'] !== 'cancelled'): ?>
-            <!-- Nút thanh toán nổi bật -->
-            <div class="mt-3 pt-2">
-              <button type="button" class="btn btn-warning w-100 rounded-pill py-2 fw-bold text-dark d-flex align-items-center justify-content-center gap-2 shadow" onclick="openPaymentFlyout()">
-                <i class="bi bi-wallet2 fs-5"></i> Thanh Toán Đơn Hàng
-              </button>
-            </div>
-          <?php endif; ?>
         </div>
 
       <?php else: ?>
-        <!-- Trường hợp chưa tìm thấy đơn hàng -->
+        <!-- Trường hợp chưa tìm thấy đơn đặt -->
         <div class="order-box-card text-center py-5">
-          <i class="bi <?= !empty($searchError) ? 'bi-exclamation-circle text-danger' : 'bi-search text-warning' ?>" style="font-size: 3rem;"></i>
-          <h4 class="text-white fw-bold mt-3 mb-2"><?= !empty($searchError) ? 'Không Tìm Thấy Đơn Hàng' : 'Tra Cứu Trạng Thái Đơn Món' ?></h4>
-          <p class="text-white-50 mb-4"><?= !empty($searchError) ? 'Mã đơn bạn vừa nhập không tồn tại hoặc đã bị xóa khỏi hệ thống.' : 'Vui lòng nhập mã đơn hàng của bạn để kiểm tra tình trạng bếp phục vụ' ?></p>
+          <?php if (empty($searchError)): ?>
+            <i class="bi bi-search text-warning" style="font-size: 3rem;"></i>
+            <h4 class="text-white fw-bold mt-3 mb-2">Tra Cứu Trạng Thái Đơn Món</h4>
+            <p class="text-white-50 mb-4">Vui lòng nhập mã đơn đặt của bạn để kiểm tra tình trạng bếp phục vụ</p>
 
-          <?php if (!empty($searchError)): ?>
-            <div class="alert alert-danger bg-danger bg-opacity-10 border border-danger border-opacity-25 text-danger rounded-4 py-2 px-3 mb-4 mx-auto d-flex align-items-center justify-content-center gap-2" style="max-width: 440px; font-size: 0.9rem;">
-              <i class="bi bi-x-circle-fill fs-5 flex-shrink-0"></i>
-              <span><?= $searchError ?></span>
+            <form action="index.php" method="GET" class="d-flex gap-2 justify-content-center mx-auto" style="max-width: 440px;">
+              <input type="hidden" name="pg" value="order-status" />
+              <input
+                type="text"
+                name="code"
+                class="form-control form-control-custom"
+                placeholder="Ví dụ: CG-01"
+                value="<?= htmlspecialchars($rawCode ?? $orderCode ?? '') ?>"
+                required />
+              <button type="submit" class="btn btn-warning px-4 rounded-pill fw-bold text-dark text-nowrap flex-shrink-0" style="white-space: nowrap; min-width: 110px;">Tra cứu</button>
+            </form>
+          <?php else: ?>
+            <i class="bi bi-exclamation-circle text-danger" style="font-size: 3rem;"></i>
+            <h4 class="text-white fw-bold mt-3 mb-2">Không Tìm Thấy Đơn Đặt</h4>
+            <p class="text-white-50 mb-0">Mã đơn bạn vừa nhập không tồn tại hoặc đã bị xóa khỏi hệ thống.</p>
+
+            <?php $backToMenuUrl = Table::buildMenuUrl($currentTable ?? ''); ?>
+            <div class="mt-4">
+              <a href="<?= htmlspecialchars($backToMenuUrl) ?>" class="btn btn-warning px-4 py-2 rounded-pill fw-bold text-dark shadow-sm">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại Menu
+              </a>
             </div>
           <?php endif; ?>
-
-          <form action="index.php" method="GET" class="d-flex gap-2 justify-content-center mx-auto" style="max-width: 440px;">
-            <input type="hidden" name="pg" value="order-status" />
-            <input
-              type="text"
-              name="code"
-              class="form-control form-control-custom <?= !empty($searchError) ? 'is-invalid' : '' ?>"
-              placeholder="Ví dụ: CG-1001"
-              value="<?= htmlspecialchars($rawCode ?? $orderCode ?? '') ?>"
-              required />
-            <button type="submit" class="btn btn-warning px-4 rounded-pill fw-bold text-dark text-nowrap flex-shrink-0" style="white-space: nowrap; min-width: 110px;">Tra cứu</button>
-          </form>
         </div>
       <?php endif; ?>
 
@@ -248,8 +300,8 @@
         <div class="d-flex align-items-center gap-2">
           <i class="bi bi-wallet2 text-warning fs-5"></i>
           <div>
-            <h5 class="text-white fw-bold mb-0">Thanh Toán Đơn Hàng</h5>
-            <small class="text-white-50">Mã đơn: <?= Order::formatOrderCode($order['id']) ?></small>
+            <h5 class="text-white fw-bold mb-0">Thanh Toán Đơn Đặt</h5>
+            <small class="text-white-50">Mã đơn: <?= htmlspecialchars(Order::getDisplayCode($order)) ?></small>
           </div>
         </div>
         <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle text-white-50 p-2 lh-1" onclick="closePaymentFlyout()" aria-label="Đóng flyout">
@@ -265,36 +317,48 @@
           <div class="text-warning fw-bold fs-3"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</div>
         </div>
 
-        <?php if ($order['payment_method'] === 'bank'): ?>
-          <?php
-          // Đọc cấu hình VietQR từ file cấu hình hệ thống
-          $vietqrConfig = [
-            'bank_id' => 'MB',
-            'bank_name' => 'MBBank (Quân Đội)',
-            'account_no' => '0987654321',
-            'account_name' => 'CHINGU RESTAURANT',
-            'template' => 'compact2',
-            'prefix' => 'CG'
-          ];
-          $configFile = __DIR__ . '/../config/vietqr.json';
-          if (file_exists($configFile)) {
-            $loaded = json_decode(file_get_contents($configFile), true);
-            if (is_array($loaded)) {
-              $vietqrConfig = array_merge($vietqrConfig, $loaded);
-            }
+        <?php
+        // Đọc cấu hình VietQR từ file cấu hình hệ thống
+        $vietqrConfig = [
+          'bank_id' => 'MB',
+          'bank_name' => 'MBBank (Quân Đội)',
+          'account_no' => '0987654321',
+          'account_name' => 'CHINGU RESTAURANT',
+          'template' => 'compact2',
+          'prefix' => 'CG'
+        ];
+        $configFile = __DIR__ . '/../config/vietqr.json';
+        if (file_exists($configFile)) {
+          $loaded = json_decode(file_get_contents($configFile), true);
+          if (is_array($loaded)) {
+            $vietqrConfig = array_merge($vietqrConfig, $loaded);
           }
-          $transferContent = ($vietqrConfig['prefix'] ? $vietqrConfig['prefix'] . ' ' : '') . $order['order_code'];
-          $vietqrImageUrl = "https://img.vietqr.io/image/{$vietqrConfig['bank_id']}-{$vietqrConfig['account_no']}-{$vietqrConfig['template']}.png?amount=" . intval($order['total_amount']) . "&addInfo=" . urlencode($transferContent) . "&accountName=" . urlencode($vietqrConfig['account_name']);
-          ?>
-          <!-- HÌNH THỨC CHUYỂN KHOẢN NGÂN HÀNG (VIETQR) -->
-          <div class="payment-bank-section text-center">
-            <div class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-1 rounded-pill mb-2">
-              <i class="bi bi-qr-code-scan me-1"></i> Quét mã VietQR để thanh toán
-            </div>
-            <p class="text-white-50 small mb-3">
-              Mở ứng dụng Ngân hàng (MB, VCB, Techcombank...) hoặc Ví điện tử để quét mã thanh toán tự động
-            </p>
+        }
+        $transferContent = ($vietqrConfig['prefix'] ? $vietqrConfig['prefix'] . ' ' : '') . $order['order_code'];
+        $vietqrImageUrl = "https://img.vietqr.io/image/{$vietqrConfig['bank_id']}-{$vietqrConfig['account_no']}-{$vietqrConfig['template']}.png?amount=" . intval($order['total_amount']) . "&addInfo=" . urlencode($transferContent) . "&accountName=" . urlencode($vietqrConfig['account_name']);
+        $isBankDefault = (($order['payment_method'] ?? 'cash') === 'bank');
+        ?>
 
+        <!-- Nút chuyển tab Tiền Mặt / Chuyển Khoản -->
+        <div class="d-grid gap-2 mb-3" style="grid-template-columns: 1fr 1fr;">
+          <button
+            type="button"
+            id="tabPayCash"
+            class="btn btn-sm fw-semibold rounded-pill py-2 <?= !$isBankDefault ? 'btn-warning text-dark' : 'btn-outline-secondary text-white-50' ?>"
+            onclick="switchPaymentTab('cash')">
+            <i class="bi bi-cash-stack me-1"></i> Tiền Mặt
+          </button>
+          <button
+            type="button"
+            id="tabPayBank"
+            class="btn btn-sm fw-semibold rounded-pill py-2 <?= $isBankDefault ? 'btn-warning text-dark' : 'btn-outline-secondary text-white-50' ?>"
+            onclick="switchPaymentTab('bank')">
+            <i class="bi bi-qr-code-scan me-1"></i> Chuyển Khoản
+          </button>
+        </div>
+
+        <!-- HÌNH THỨC CHUYỂN KHOẢN NGÂN HÀNG (VIETQR) -->
+        <div id="paymentBankSection" class="payment-bank-section text-center <?= $isBankDefault ? '' : 'd-none' ?>">
             <!-- Khung mã QR -->
             <div class="bg-white p-3 rounded-4 d-inline-block shadow-lg mx-auto mb-3" style="max-width: 250px;">
               <img
@@ -341,14 +405,10 @@
             <div class="alert alert-secondary py-2 small mb-0 text-white-50 border-0 bg-secondary bg-opacity-10 text-center">
               <i class="bi bi-info-circle me-1 text-warning"></i> Sau khi chuyển khoản thành công, thu ngân sẽ xác nhận và cập nhật đơn sang "Đã Thanh Toán".
             </div>
-          </div>
+        </div>
 
-        <?php else: ?>
-          <!-- HÌNH THỨC TIỀN MẶT (HƯỚNG DẪN RA QUẦY THU NGÂN) -->
-          <div class="payment-cash-section text-center py-2">
-            <div class="cash-icon-wrap my-3 mx-auto">
-              <i class="bi bi-shop text-warning" style="font-size: 2.8rem;"></i>
-            </div>
+        <!-- HÌNH THỨC TIỀN MẶT (HƯỚNG DẪN RA QUẦY THU NGÂN) -->
+        <div id="paymentCashSection" class="payment-cash-section text-center py-2 <?= !$isBankDefault ? '' : 'd-none' ?>">
             <h5 class="text-white fw-bold mb-2">Thanh Toán Bằng Tiền Mặt Tại Quầy</h5>
             <p class="text-white-50 small px-2 mb-4">
               Quý khách vui lòng di chuyển đến <strong class="text-warning">Quầy Thu Ngân</strong> của nhà hàng Chingu để thực hiện thanh toán cho đơn món này.
@@ -361,7 +421,7 @@
               </div>
               <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
                 <span class="text-white-50">Mã đơn đặt món:</span>
-                <span class="text-white fw-bold"><?= Order::formatOrderCode($order['id']) ?></span>
+                <span class="text-white fw-bold"><?= htmlspecialchars(Order::getDisplayCode($order)) ?></span>
               </div>
               <div class="d-flex justify-content-between py-1">
                 <span class="text-white-50">Số tiền thanh toán:</span>
@@ -371,10 +431,9 @@
 
             <div class="p-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 text-warning small text-start mb-3">
               <i class="bi bi-bell-fill me-1"></i>
-              <strong>Lưu ý:</strong> Vui lòng đọc <span class="fw-bold">Mã đơn <?= Order::formatOrderCode($order['id']) ?></span> hoặc số <span class="fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'bàn') ?></span> cho nhân viên thu ngân để in hóa đơn và hoàn tất đơn hàng.
+              <strong>Lưu ý:</strong> Vui lòng đọc <span class="fw-bold">Mã đơn <?= htmlspecialchars(Order::getDisplayCode($order)) ?></span> hoặc số <span class="fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'bàn') ?></span> cho nhân viên thu ngân để in hóa đơn và hoàn tất đơn đặt.
             </div>
-          </div>
-        <?php endif; ?>
+        </div>
 
         <div class="mt-4 pt-2">
           <button type="button" class="btn btn-outline-light w-100 rounded-pill py-2 fw-semibold" onclick="closePaymentFlyout()">
@@ -386,7 +445,7 @@
   <?php endif; ?>
 
   <style>
-    /* Tiến trình theo dõi đơn hàng */
+    /* Tiến trình theo dõi đơn đặt */
     .order-progress-track {
       margin: 24px 0 16px 0;
     }
@@ -530,17 +589,6 @@
       margin: 10px auto 4px auto;
     }
 
-    .cash-icon-wrap {
-      width: 80px;
-      height: 80px;
-      border-radius: 50%;
-      background: rgba(243, 173, 51, 0.12);
-      border: 2px dashed rgba(243, 173, 51, 0.4);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
     @media (max-width: 575.98px) {
       .step-dot {
         width: 36px;
@@ -569,12 +617,14 @@
     </script>
   <?php endif; ?>
   <script>
-    // Trạng thái tự động làm mới & flyout thanh toán
-    let timeLeft = 15;
-    let isAutoRefreshPaused = false;
-    const countdownEl = document.getElementById('refreshCountdown');
-    const timerNormal = document.getElementById('refreshTimerNormal');
-    const timerPaused = document.getElementById('refreshTimerPaused');
+    // Trạng thái tự động làm mới, flyout thanh toán & dropdown bàn
+    let timeLeft = 5;
+    let isPaymentFlyoutOpen = false;
+    let isTableDropdownOpen = false;
+
+    function isAutoRefreshPaused() {
+      return isPaymentFlyoutOpen || isTableDropdownOpen;
+    }
 
     function updateNavHeight() {
       const navbar = document.querySelector('.custom-navbar');
@@ -585,7 +635,36 @@
     }
 
     window.addEventListener('resize', updateNavHeight);
-    document.addEventListener('DOMContentLoaded', updateNavHeight);
+    document.addEventListener('DOMContentLoaded', function() {
+      updateNavHeight();
+      const headerTableBadge = document.querySelector('.header-table-badge');
+      if (headerTableBadge) {
+        headerTableBadge.addEventListener('show.bs.dropdown', function() {
+          isTableDropdownOpen = true;
+        });
+        headerTableBadge.addEventListener('hidden.bs.dropdown', function() {
+          isTableDropdownOpen = false;
+        });
+      }
+    });
+
+    function switchPaymentTab(method) {
+      const tabCash = document.getElementById('tabPayCash');
+      const tabBank = document.getElementById('tabPayBank');
+      const cashSection = document.getElementById('paymentCashSection');
+      const bankSection = document.getElementById('paymentBankSection');
+
+      const isBank = (method === 'bank');
+      if (cashSection) cashSection.classList.toggle('d-none', isBank);
+      if (bankSection) bankSection.classList.toggle('d-none', !isBank);
+
+      if (tabCash) {
+        tabCash.className = 'btn btn-sm fw-semibold rounded-pill py-2 ' + (!isBank ? 'btn-warning text-dark' : 'btn-outline-secondary text-white-50');
+      }
+      if (tabBank) {
+        tabBank.className = 'btn btn-sm fw-semibold rounded-pill py-2 ' + (isBank ? 'btn-warning text-dark' : 'btn-outline-secondary text-white-50');
+      }
+    }
 
     function openPaymentFlyout() {
       updateNavHeight();
@@ -595,9 +674,7 @@
       if (sheet) sheet.classList.add('open');
 
       // Tạm dừng tự động làm mới trang
-      isAutoRefreshPaused = true;
-      if (timerNormal) timerNormal.style.display = 'none';
-      if (timerPaused) timerPaused.style.display = 'inline';
+      isPaymentFlyoutOpen = true;
     }
 
     function closePaymentFlyout() {
@@ -607,9 +684,7 @@
       if (sheet) sheet.classList.remove('open');
 
       // Khôi phục tiếp tục tự động làm mới trang
-      isAutoRefreshPaused = false;
-      if (timerNormal) timerNormal.style.display = 'inline';
-      if (timerPaused) timerPaused.style.display = 'none';
+      isPaymentFlyoutOpen = false;
     }
 
     // Đóng flyout khi nhấn phím Escape
@@ -636,25 +711,15 @@
     }
 
     <?php if (!empty($order) && $order['status'] !== 'completed' && $order['status'] !== 'cancelled'): ?>
-      // Tự động làm mới trạng thái đơn sau mỗi 15 giây (sẽ dừng khi đang mở flyout thanh toán)
+      // Tự động làm mới trạng thái đơn ngầm sau mỗi 5 giây (dừng khi đang mở flyout hoặc dropdown bàn)
       setInterval(() => {
-        if (isAutoRefreshPaused) return;
+        if (isAutoRefreshPaused()) return;
         timeLeft--;
         if (timeLeft <= 0) {
           window.location.reload();
-        } else if (countdownEl) {
-          countdownEl.textContent = timeLeft;
         }
       }, 1000);
     <?php endif; ?>
-
-    // Xóa viền đỏ cảnh báo khi người dùng nhập lại mã tra cứu
-    const searchInput = document.querySelector('input[name="code"]');
-    if (searchInput) {
-      searchInput.addEventListener('input', function() {
-        this.classList.remove('is-invalid');
-      });
-    }
   </script>
 </body>
 
