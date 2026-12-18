@@ -2532,3 +2532,103 @@ body.has-order-notice .order-hero-banner {
     font-size: 0.82rem !important;
   }
 }
+
+/* Chọn biến thể và thêm món trực tiếp từ thẻ thực đơn. */
+.album-footer {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.product-card-variant-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.product-variant-option {
+  min-width: 0;
+  padding: 7px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  background: #231f21;
+  color: #fff;
+  text-align: center;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.product-variant-option span,
+.product-variant-option small {
+  display: block;
+}
+
+.product-variant-option span {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.product-variant-option small {
+  margin-top: 3px;
+  color: var(--accent-gold);
+  font-size: 0.72rem;
+}
+
+.product-variant-option.is-selected {
+  border-color: var(--accent-gold);
+  background: rgba(184, 27, 36, 0.4);
+  box-shadow: 0 0 0 1px var(--accent-gold);
+}
+
+.product-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+}
+
+.menu-add-button {
+  display: inline-flex;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--primary-red);
+  color: #fff;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+}
+
+.menu-add-button:hover,
+.menu-add-button:focus-visible {
+  transform: scale(1.06);
+  background: #d11f2a;
+  color: #fff;
+}
+
+@media (max-width: 575.98px) {
+  .product-variant-option {
+    padding: 6px 3px;
+  }
+
+  .product-variant-option span {
+    font-size: 0.68rem;
+  }
+
+  .product-variant-option small {
+    font-size: 0.64rem;
+  }
+
+  .menu-add-button {
+    flex-basis: 32px;
+    width: 32px;
+    height: 32px;
+  }
+}

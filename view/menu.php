@@ -234,8 +234,20 @@ $productVariants = require __DIR__ . '/../config/product_variants.php';
 
               <div class="row g-2 g-md-3 g-lg-4">
                 <?php foreach ($catProducts as $product): ?>
+                  <?php
+                  $prices = $productVariants[$product['id']] ?? [];
+                  $selectedVariant = $prices ? (string)array_key_first($prices) : '';
+                  $selectedPrice = $prices
+                    ? (float)$prices[$selectedVariant]
+                    : (float)$product['price'];
+                  $displayPrice = !empty($currentTable) && $prices
+                    ? $selectedPrice
+                    : ($prices ? min($prices) : (float)$product['price']);
+                  ?>
                   <div class="col-6 col-md-6 col-lg-3">
-                    <div class="menu-album-card" data-id="<?= $product['id'] ?>">
+                    <div class="menu-album-card"
+                         data-id="<?= (int)$product['id'] ?>"
+                         data-base-price="<?= (float)$product['price'] ?>">
                       <div class="album-img-wrap">
                         <img
                           src="<?php
@@ -269,13 +281,39 @@ $productVariants = require __DIR__ . '/../config/product_variants.php';
                           ?>
                         </p>
                         <div class="album-footer">
-                          <?php
-                          $prices = $productVariants[$product['id']] ?? [];
-                          $menuPrice = $prices ? min($prices) : $product['price'];
-                          ?>
-                          <div class="album-price">
-                            <?= $prices ? 'Từ ' : '' ?>
-                            <?= number_format($menuPrice, 0, ',', '.') ?> <small>đ</small>
+                          <?php if ($prices && !empty($currentTable)): ?>
+                            <div class="product-card-variant-list" role="group" aria-label="Chọn biến thể món ăn">
+                              <?php foreach ($prices as $variantName => $variantPrice): ?>
+                                <button
+                                  type="button"
+                                  class="product-variant-option <?= $variantName === $selectedVariant ? 'is-selected' : '' ?>"
+                                  data-variant="<?= htmlspecialchars($variantName, ENT_QUOTES, 'UTF-8') ?>"
+                                  data-price="<?= (float)$variantPrice ?>"
+                                  aria-pressed="<?= $variantName === $selectedVariant ? 'true' : 'false' ?>">
+                                  <span><?= htmlspecialchars($variantName) ?></span>
+                                  <small><?= number_format($variantPrice, 0, ',', '.') ?> đ</small>
+                                </button>
+                              <?php endforeach; ?>
+                            </div>
+                          <?php endif; ?>
+
+                          <div class="product-card-actions">
+                            <?php if (!empty($currentTable)): ?>
+                              <button
+                                type="button"
+                                class="menu-add-button"
+                                aria-label="Thêm <?= htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') ?> vào giỏ">
+                                <i class="bi bi-plus-lg"></i>
+                              </button>
+                            <?php endif; ?>
+
+                            <div class="album-price">
+                              <?php if ($prices && empty($currentTable)): ?>
+                                <span class="album-price-prefix">Từ </span>
+                              <?php endif; ?>
+                              <span data-current-price><?= number_format($displayPrice, 0, ',', '.') ?></span>
+                              <small>đ</small>
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -789,18 +827,9 @@ $productVariants = require __DIR__ . '/../config/product_variants.php';
 
       // Bắt sự kiện click vào các thẻ món ăn (chỉ kích hoạt khi ở chế độ đặt món theo bàn)
       const foodCards = document.querySelectorAll(".menu-album-card");
-      if (canOrder) {
-        foodCards.forEach((card) => {
-          card.style.cursor = "pointer";
-          card.addEventListener("click", function() {
-            openFlyout(this);
-          });
-        });
-      } else {
-        foodCards.forEach((card) => {
-          card.style.cursor = "default";
-        });
-      }
+      foodCards.forEach((card) => {
+        card.style.cursor = "default";
+      });
 
       // Bấm nút trừ (-)
       if (btnQtyMinus) {
@@ -872,6 +901,87 @@ $productVariants = require __DIR__ . '/../config/product_variants.php';
       const btnCartClose = document.getElementById("btnCartClose");
       const btnClearCart = document.getElementById("btnClearCart");
       const btnConfirmOrder = document.getElementById("btnConfirmOrder");
+
+      // Thêm món trực tiếp từ thẻ; biến thể lấy theo lựa chọn đang sáng.
+      function addCardProductToCart(card) {
+        if (!canOrder || !card) return;
+
+        const selectedOption = card.querySelector(
+          ".product-variant-option.is-selected"
+        );
+        const productId = Number(card.getAttribute("data-id"));
+        const variant = selectedOption?.getAttribute("data-variant") || "";
+        const price = Number(
+          selectedOption?.getAttribute("data-price") ||
+          card.getAttribute("data-base-price")
+        );
+        const productName =
+          card.querySelector(".album-name")?.textContent.trim() || "Món ăn";
+        const image =
+          card.querySelector(".album-img")?.getAttribute("src") || "";
+        const name = variant ? productName + " — " + variant : productName;
+        const cartId = productId + "_" + encodeURIComponent(variant);
+
+        // Cũng nhận diện giỏ cũ của món thường, trước khi ID được chuẩn hóa.
+        const existing = cart.find(item =>
+          item.id === cartId ||
+          (!variant && String(item.id) === String(productId) && !item.variant)
+        );
+
+        if (existing) {
+          existing.id = cartId;
+          existing.product_id = productId;
+          existing.variant = variant;
+          existing.name = name;
+          existing.price = price;
+          existing.qty++;
+        } else {
+          cart.push({
+            id: cartId,
+            product_id: productId,
+            variant: variant,
+            name: name,
+            price: price,
+            qty: 1,
+            img: image,
+            note: ""
+          });
+        }
+
+        updateFloatingCartBar();
+        showToast("Đã thêm " + name + " vào giỏ hàng!");
+      }
+
+      // Chọn biến thể: tô sáng lựa chọn và cập nhật giá trên thẻ món.
+      document.querySelectorAll(".product-variant-option").forEach(button => {
+        button.addEventListener("click", function(event) {
+          event.stopPropagation();
+
+          const card = this.closest(".menu-album-card");
+          card.querySelectorAll(".product-variant-option").forEach(option => {
+            option.classList.remove("is-selected");
+            option.setAttribute("aria-pressed", "false");
+          });
+
+          this.classList.add("is-selected");
+          this.setAttribute("aria-pressed", "true");
+
+          const priceText = card.querySelector("[data-current-price]");
+          if (priceText) {
+            priceText.textContent = formatPriceNumber(
+              Number(this.getAttribute("data-price"))
+            );
+          }
+        });
+      });
+
+      // Nút cộng ở góc dưới thẻ thêm đúng món hoặc biến thể đang chọn.
+      document.querySelectorAll(".menu-add-button").forEach(button => {
+        button.addEventListener("click", function(event) {
+          event.stopPropagation();
+          addCardProductToCart(this.closest(".menu-album-card"));
+        });
+      });
 
       // Cập nhật trạng thái hiển thị của thanh nút Giỏ hàng nổi ở chân trang
       function updateFloatingCartBar() {
@@ -1048,40 +1158,6 @@ $productVariants = require __DIR__ . '/../config/product_variants.php';
             closeCartFlyout();
             showToast("Đã xóa tất cả món trong giỏ hàng!");
           }
-        });
-      }
-
-      // Bấm nút "Thêm vào giỏ hàng" trong thẻ chi tiết món
-      if (btnFlyoutSubmit) {
-        btnFlyoutSubmit.addEventListener("click", function(e) {
-          e.stopPropagation();
-
-          // Mỗi phần ăn có mã giỏ hàng riêng để không bị gộp nhầm.
-          const cartId = currentDishId + "_" + encodeURIComponent(currentVariant);
-          const name = currentVariant
-            ? currentDishTitle + " — " + currentVariant
-            : currentDishTitle;
-          const existing = cart.find(item => item.id === cartId);
-
-          if (existing) {
-            existing.qty += currentQty;
-          } else {
-            cart.push({
-              id: cartId,
-              product_id: Number(currentDishId),
-              variant: currentVariant,
-              name: name,
-              price: currentUnitPrice,
-              qty: currentQty,
-              img: currentDishImg,
-              note: "",
-            });
-          }
-
-          updateFloatingCartBar();
-          const msg = `Đã thêm ${name} (x${currentQty}) vào giỏ hàng!`;
-          showToast(msg);
-          closeFlyout();
         });
       }
 
