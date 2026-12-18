@@ -26,6 +26,7 @@
 </head>
 
 <?php $showOrderNotice = !empty($currentTable) && !empty($activeOrders); ?>
+
 <body class="<?= $showOrderNotice ? 'has-order-notice' : '' ?>">
 
   <!-- Header / Navbar -->
@@ -284,8 +285,17 @@
           <?php endif; ?>
         </div>
       <?php endif; ?>
-
+      <?php if (!empty($order) && $order['status'] === 'completed' && $order['payment_status'] === 'paid'): ?>
+        <div class="d-grid mt-3 mb-4">
+          <a href="index.php?pg=home"
+            class="btn btn-outline-warning rounded-pill py-2 fw-bold">
+            <i class="bi bi-house-door me-2"></i>
+            Quay lại trang chủ
+          </a>
+        </div>
+      <?php endif; ?>
     </div>
+
   </main>
 
   <?php if (!empty($order) && $order['payment_status'] !== 'paid' && $order['status'] !== 'cancelled'): ?>
@@ -359,80 +369,80 @@
 
         <!-- HÌNH THỨC CHUYỂN KHOẢN NGÂN HÀNG (VIETQR) -->
         <div id="paymentBankSection" class="payment-bank-section text-center <?= $isBankDefault ? '' : 'd-none' ?>">
-            <!-- Khung mã QR -->
-            <div class="bg-white p-3 rounded-4 d-inline-block shadow-lg mx-auto mb-3" style="max-width: 250px;">
-              <img
-                src="<?= htmlspecialchars($vietqrImageUrl) ?>"
-                alt="Mã VietQR Thanh Toán Chingu"
-                class="img-fluid rounded-2"
-                style="display: block; width: 100%; height: auto;" />
-            </div>
+          <!-- Khung mã QR -->
+          <div class="bg-white p-3 rounded-4 d-inline-block shadow-lg mx-auto mb-3" style="max-width: 250px;">
+            <img
+              src="<?= htmlspecialchars($vietqrImageUrl) ?>"
+              alt="Mã VietQR Thanh Toán Chingu"
+              class="img-fluid rounded-2"
+              style="display: block; width: 100%; height: auto;" />
+          </div>
 
-            <!-- Chi tiết thông tin chuyển khoản -->
-            <div class="bg-dark bg-opacity-75 p-3 rounded-3 border border-secondary border-opacity-25 text-start small mb-3">
-              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Ngân hàng:</span>
-                <span class="text-white fw-semibold"><?= htmlspecialchars($vietqrConfig['bank_name']) ?></span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Số tài khoản:</span>
-                <span class="text-warning fw-bold d-flex align-items-center gap-1">
-                  <?= htmlspecialchars($vietqrConfig['account_no']) ?>
-                  <button type="button" class="btn btn-link btn-sm text-warning p-0 ms-1 copy-btn" onclick="copyPaymentText('<?= htmlspecialchars($vietqrConfig['account_no']) ?>', this)" title="Sao chép số tài khoản">
-                    <i class="bi bi-clipboard"></i>
-                  </button>
-                </span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Chủ tài khoản:</span>
-                <span class="text-white fw-semibold"><?= htmlspecialchars($vietqrConfig['account_name']) ?></span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Số tiền:</span>
-                <span class="text-warning fw-bold"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</span>
-              </div>
-              <div class="d-flex justify-content-between align-items-center py-1">
-                <span class="text-white-50">Nội dung CK:</span>
-                <span class="text-warning fw-bold d-flex align-items-center gap-1">
-                  <?= htmlspecialchars($transferContent) ?>
-                  <button type="button" class="btn btn-link btn-sm text-warning p-0 ms-1 copy-btn" onclick="copyPaymentText('<?= htmlspecialchars($transferContent) ?>', this)" title="Sao chép nội dung">
-                    <i class="bi bi-clipboard"></i>
-                  </button>
-                </span>
-              </div>
+          <!-- Chi tiết thông tin chuyển khoản -->
+          <div class="bg-dark bg-opacity-75 p-3 rounded-3 border border-secondary border-opacity-25 text-start small mb-3">
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Ngân hàng:</span>
+              <span class="text-white fw-semibold"><?= htmlspecialchars($vietqrConfig['bank_name']) ?></span>
             </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Số tài khoản:</span>
+              <span class="text-warning fw-bold d-flex align-items-center gap-1">
+                <?= htmlspecialchars($vietqrConfig['account_no']) ?>
+                <button type="button" class="btn btn-link btn-sm text-warning p-0 ms-1 copy-btn" onclick="copyPaymentText('<?= htmlspecialchars($vietqrConfig['account_no']) ?>', this)" title="Sao chép số tài khoản">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Chủ tài khoản:</span>
+              <span class="text-white fw-semibold"><?= htmlspecialchars($vietqrConfig['account_name']) ?></span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Số tiền:</span>
+              <span class="text-warning fw-bold"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</span>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1">
+              <span class="text-white-50">Nội dung CK:</span>
+              <span class="text-warning fw-bold d-flex align-items-center gap-1">
+                <?= htmlspecialchars($transferContent) ?>
+                <button type="button" class="btn btn-link btn-sm text-warning p-0 ms-1 copy-btn" onclick="copyPaymentText('<?= htmlspecialchars($transferContent) ?>', this)" title="Sao chép nội dung">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+              </span>
+            </div>
+          </div>
 
-            <div class="alert alert-secondary py-2 small mb-0 text-white-50 border-0 bg-secondary bg-opacity-10 text-center">
-              <i class="bi bi-info-circle me-1 text-warning"></i> Sau khi chuyển khoản thành công, thu ngân sẽ xác nhận và cập nhật đơn sang "Đã Thanh Toán".
-            </div>
+          <div class="alert alert-secondary py-2 small mb-0 text-white-50 border-0 bg-secondary bg-opacity-10 text-center">
+            <i class="bi bi-info-circle me-1 text-warning"></i> Sau khi chuyển khoản thành công, thu ngân sẽ xác nhận và cập nhật đơn sang "Đã Thanh Toán".
+          </div>
         </div>
 
         <!-- HÌNH THỨC TIỀN MẶT (HƯỚNG DẪN RA QUẦY THU NGÂN) -->
         <div id="paymentCashSection" class="payment-cash-section text-center py-2 <?= !$isBankDefault ? '' : 'd-none' ?>">
-            <h5 class="text-white fw-bold mb-2">Thanh Toán Bằng Tiền Mặt Tại Quầy</h5>
-            <p class="text-white-50 small px-2 mb-4">
-              Quý khách vui lòng di chuyển đến <strong class="text-warning">Quầy Thu Ngân</strong> của nhà hàng Chingu để thực hiện thanh toán cho đơn món này.
-            </p>
+          <h5 class="text-white fw-bold mb-2">Thanh Toán Bằng Tiền Mặt Tại Quầy</h5>
+          <p class="text-white-50 small px-2 mb-4">
+            Quý khách vui lòng di chuyển đến <strong class="text-warning">Quầy Thu Ngân</strong> của nhà hàng Chingu để thực hiện thanh toán cho đơn món này.
+          </p>
 
-            <div class="bg-dark bg-opacity-75 p-3 rounded-3 border border-secondary border-opacity-25 text-start small mb-4">
-              <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Vị trí bàn phục vụ:</span>
-                <span class="text-warning fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'Chưa chọn bàn') ?></span>
-              </div>
-              <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
-                <span class="text-white-50">Mã đơn đặt món:</span>
-                <span class="text-white fw-bold"><?= htmlspecialchars(Order::getDisplayCode($order)) ?></span>
-              </div>
-              <div class="d-flex justify-content-between py-1">
-                <span class="text-white-50">Số tiền thanh toán:</span>
-                <span class="text-warning fw-bold fs-6"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</span>
-              </div>
+          <div class="bg-dark bg-opacity-75 p-3 rounded-3 border border-secondary border-opacity-25 text-start small mb-4">
+            <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Vị trí bàn phục vụ:</span>
+              <span class="text-warning fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'Chưa chọn bàn') ?></span>
             </div>
+            <div class="d-flex justify-content-between py-1 border-bottom border-secondary border-opacity-25">
+              <span class="text-white-50">Mã đơn đặt món:</span>
+              <span class="text-white fw-bold"><?= htmlspecialchars(Order::getDisplayCode($order)) ?></span>
+            </div>
+            <div class="d-flex justify-content-between py-1">
+              <span class="text-white-50">Số tiền thanh toán:</span>
+              <span class="text-warning fw-bold fs-6"><?= number_format($order['total_amount'], 0, ',', '.') ?> đ</span>
+            </div>
+          </div>
 
-            <div class="p-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 text-warning small text-start mb-3">
-              <i class="bi bi-bell-fill me-1"></i>
-              <strong>Lưu ý:</strong> Vui lòng đọc <span class="fw-bold">Mã đơn <?= htmlspecialchars(Order::getDisplayCode($order)) ?></span> hoặc số <span class="fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'bàn') ?></span> cho nhân viên thu ngân để in hóa đơn và hoàn tất đơn đặt.
-            </div>
+          <div class="p-3 rounded-3 bg-warning bg-opacity-10 border border-warning border-opacity-25 text-warning small text-start mb-3">
+            <i class="bi bi-bell-fill me-1"></i>
+            <strong>Lưu ý:</strong> Vui lòng đọc <span class="fw-bold">Mã đơn <?= htmlspecialchars(Order::getDisplayCode($order)) ?></span> hoặc số <span class="fw-bold"><?= htmlspecialchars($order['table_number'] ?? 'bàn') ?></span> cho nhân viên thu ngân để in hóa đơn và hoàn tất đơn đặt.
+          </div>
         </div>
 
         <div class="mt-4 pt-2">
@@ -710,8 +720,14 @@
       }
     }
 
-    <?php if (!empty($order) && $order['status'] !== 'completed' && $order['status'] !== 'cancelled'): ?>
-      // Tự động làm mới trạng thái đơn ngầm sau mỗi 5 giây (dừng khi đang mở flyout hoặc dropdown bàn)
+    <?php if (
+      !empty($order) &&
+      $order['status'] !== 'cancelled' &&
+      !(
+        $order['status'] === 'completed' &&
+        $order['payment_status'] === 'paid'
+      )
+    ): ?> // Tự động làm mới trạng thái đơn ngầm sau mỗi 5 giây (dừng khi đang mở flyout hoặc dropdown bàn)
       setInterval(() => {
         if (isAutoRefreshPaused()) return;
         timeLeft--;

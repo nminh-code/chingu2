@@ -62,14 +62,12 @@ class OrderController
             // Có dữ liệu thì chuyển thành số nguyên
             $kitchenOrderCount = intval($stats['preparing_orders']);
         } else {
-            // Không có dữ liệu hoặc giá trị là null thì lấy 0
             $kitchenOrderCount = 0;
         }
         include_once __DIR__ . '/../view/orders/detail.php';
     }
 
     // Cập nhật trạng thái đơn (Xác nhận đơn, Bếp chuẩn bị, Đã phục vụ, Hoàn tất, Hủy)
-
     public function updateStatus()
     {
         $id = intval($_GET['id'] ?? 0);
@@ -86,7 +84,6 @@ class OrderController
 
         // Các trạng thái được phép chuyển tiếp
         $currentStatus = $order['status'];
-
         // Quyền chuyển trạng thái theo vai trò
         if ($userRole === 'kitchen') {
             $allowedTransitions = [
@@ -112,9 +109,7 @@ class OrderController
         }
 
         // Bộ phận bếp không được hoàn tất đơn
-
         $result = Order::updateOrderStatus($id, $status);
-
         if ($result) {
             $_SESSION['admin_msg'] = 'Đã cập nhật trạng thái đơn đặt thành công!';
         } else {
