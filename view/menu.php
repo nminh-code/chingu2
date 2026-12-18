@@ -1,3 +1,6 @@
+<?php
+$productVariants = require __DIR__ . '/../config/product_variants.php';
+?>
 <!doctype html>
 <html lang="vi">
 
@@ -266,7 +269,14 @@
                           ?>
                         </p>
                         <div class="album-footer">
-                          <div class="album-price"><?= number_format($product['price'], 0, ',', '.') ?> <small>đ</small></div>
+                          <?php
+                          $prices = $productVariants[$product['id']] ?? [];
+                          $menuPrice = $prices ? min($prices) : $product['price'];
+                          ?>
+                          <div class="album-price">
+                            <?= $prices ? 'Từ ' : '' ?>
+                            <?= number_format($menuPrice, 0, ',', '.') ?> <small>đ</small>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -312,6 +322,10 @@
           </div>
           <div class="flyout-korean" id="flyoutKorean"></div>
           <p class="flyout-desc" id="flyoutDesc">Mô tả món ăn</p>
+          <div id="dishVariantWrap" class="mt-3 d-none">
+            <label class="form-label text-white" for="dishVariantSelect">Chọn phần ăn</label>
+            <select id="dishVariantSelect" class="form-select form-select-custom"></select>
+          </div>
         </div>
 
         <div class="flyout-divider"></div>
@@ -665,6 +679,42 @@
       const canOrder = <?= json_encode(!empty($currentTable)) ?>;
 
       let currentDishId = "";
+      let currentVariant = "";
+
+      const dishVariants = <?= json_encode(
+        $productVariants,
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+      ) ?>;
+      const variantWrap = document.getElementById("dishVariantWrap");
+      const variantSelect = document.getElementById("dishVariantSelect");
+
+      // Chỉ ba món trong file cấu hình mới có lựa chọn phần ăn.
+      function showDishVariants(productId) {
+        const options = dishVariants[productId] || {};
+        const names = Object.keys(options);
+
+        currentVariant = "";
+        variantSelect.replaceChildren();
+        variantWrap.classList.toggle("d-none", names.length === 0);
+
+        if (names.length === 0) return;
+
+        names.forEach(name => {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name + " — " + formatPriceNumber(options[name]) + " đ";
+          variantSelect.appendChild(option);
+        });
+
+        variantSelect.onchange = function() {
+          currentVariant = this.value;
+          currentUnitPrice = Number(options[currentVariant]);
+          flyoutPrice.textContent = formatPriceNumber(currentUnitPrice);
+          updateFlyoutPricing();
+        };
+
+        variantSelect.onchange();
+      }
 
       // Mở Flyout khi bấm vào món
       function openFlyout(card) {
@@ -721,6 +771,7 @@
         if (flyoutPrice)
           flyoutPrice.textContent = formatPriceNumber(currentUnitPrice);
 
+        showDishVariants(currentDishId);
         updateFlyoutPricing();
 
         if (flyoutBackdrop) flyoutBackdrop.classList.add("show");
@@ -1004,28 +1055,31 @@
       if (btnFlyoutSubmit) {
         btnFlyoutSubmit.addEventListener("click", function(e) {
           e.stopPropagation();
-          const note = "";
 
-          // Kiểm tra món đã có trong giỏ chưa
-          const existingIndex = cart.findIndex(
-            (item) => item.name === currentDishTitle && item.note === note
-          );
+          // Mỗi phần ăn có mã giỏ hàng riêng để không bị gộp nhầm.
+          const cartId = currentDishId + "_" + encodeURIComponent(currentVariant);
+          const name = currentVariant
+            ? currentDishTitle + " — " + currentVariant
+            : currentDishTitle;
+          const existing = cart.find(item => item.id === cartId);
 
-          if (existingIndex > -1) {
-            cart[existingIndex].qty += currentQty;
+          if (existing) {
+            existing.qty += currentQty;
           } else {
             cart.push({
-              id: currentDishId || ("item_" + Date.now() + "_" + Math.floor(Math.random() * 1000)),
-              name: currentDishTitle,
+              id: cartId,
+              product_id: Number(currentDishId),
+              variant: currentVariant,
+              name: name,
               price: currentUnitPrice,
               qty: currentQty,
               img: currentDishImg,
-              note: note,
+              note: "",
             });
           }
 
           updateFloatingCartBar();
-          const msg = `Đã thêm ${currentDishTitle} (x${currentQty}) vào giỏ hàng!`;
+          const msg = `Đã thêm ${name} (x${currentQty}) vào giỏ hàng!`;
           showToast(msg);
           closeFlyout();
         });

@@ -90,7 +90,7 @@ class OrderController
         // Quyền chuyển trạng thái theo vai trò
         if ($userRole === 'kitchen') {
             $allowedTransitions = [
-                'preparing' => ['completed']
+                'preparing' => ['served']
             ];
         } else {
             $allowedTransitions = [

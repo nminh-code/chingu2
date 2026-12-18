@@ -209,9 +209,8 @@ include_once __DIR__ . '/../layouts/header.php';
 
                                         <?php if ($od['status'] === 'preparing'): ?>
                                             <a
-                                                href="index.php?act=order-status-update&id=<?= $od['id'] ?>&status=completed"
-                                                class="btn btn-sm btn-success ms-1"
-                                                onclick="return confirm('Xác nhận đơn đặt đã hoàn thành?')">
+                                                href="index.php?act=order-status-update&id=<?= $od['id'] ?>&status=served" class="btn btn-sm btn-success ms-1"
+                                                onclick="return confirm('Xác nhận món đã được phục vụ?')">
                                                 <i class="fas fa-check me-1"></i>
                                                 Hoàn thành
                                             </a>

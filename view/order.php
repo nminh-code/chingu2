@@ -526,7 +526,7 @@
 
         // Tạo các ô dữ liệu món ăn để PHP nhận được mảng items
         postOrderItems.textContent = "";
-        let fields = ["id", "name", "price", "qty", "note"];
+        let fields = ["id", "product_id", "variant", "name", "price", "qty", "note"];
 
         for (let i = 0; i < cart.length; i++) {
           for (let j = 0; j < fields.length; j++) {

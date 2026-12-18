@@ -110,12 +110,68 @@ class OrderController
             }
         }
 
-        // Tính tổng tiền đơn đặt
-        $totalAmount = 0;
-        foreach ($cartItems as $item) {
-            $qty = max(1, intval($item['qty'] ?? 1));
-            $price = floatval($item['price'] ?? 0);
-            $totalAmount += ($price * $qty);
+        $productVariants = require __DIR__ . '/../config/product_variants.php';
+
+        // Kiểm tra phần ăn và lấy giá từ cấu hình/database trước khi lưu đơn.
+        try {
+            if (!is_array($cartItems)) {
+                throw new Exception('Giỏ hàng không hợp lệ.');
+            }
+
+            $totalAmount = 0;
+
+            foreach ($cartItems as $index => $item) {
+                if (!is_array($item)) {
+                    throw new Exception('Món ăn không hợp lệ.');
+                }
+
+                $productId = (int)($item['product_id'] ?? 0);
+                if ($productId <= 0) {
+                    $productId = (int)($item['id'] ?? 0);
+                }
+                $product = Product::getProductById($productId);
+
+                if (!$product || $product['status'] !== 'active') {
+                    throw new Exception('Có món đã ngừng bán. Vui lòng chọn lại.');
+                }
+
+                $options = $productVariants[$productId] ?? [];
+                $variant = trim((string)($item['variant'] ?? ''));
+
+                if (
+                    ($options && !isset($options[$variant])) ||
+                    (!$options && $variant !== '')
+                ) {
+                    throw new Exception(
+                        'Vui lòng chọn lại biến thể của ' . $product['name']
+                    );
+                }
+
+                $name = $product['name'];
+                $price = (float)$product['price'];
+
+                if ($options) {
+                    $name .= ' — ' . $variant;
+                    $price = $options[$variant];
+                }
+
+                $qty = max(1, (int)($item['qty'] ?? 1));
+
+                // Tên kèm phần ăn sẽ hiển thị trong chi tiết đơn của admin.
+                $cartItems[$index] = [
+                    'id' => (int)$product['id'],
+                    'name' => $name,
+                    'price' => $price,
+                    'qty' => $qty,
+                    'note' => $item['note'] ?? ''
+                ];
+
+                $totalAmount += $price * $qty;
+            }
+        } catch (Exception $e) {
+            $_SESSION['order_error'] = $e->getMessage();
+            header('Location: index.php?pg=order');
+            exit;
         }
 
         // Tạo mã đơn đặt tuần tự dạng CG-01, CG-02...
