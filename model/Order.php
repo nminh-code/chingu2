@@ -114,6 +114,29 @@ class Order
         return pdo_query($sql, $tableId);
     }
 
+    // Bàn còn đơn cần xử lý hoặc chưa thu tiền thì chưa được mở lại.
+    public static function hasUnsettledOrdersByTableId($tableId)
+    {
+        $sql = "SELECT COUNT(*)
+                FROM orders
+                WHERE table_id = ?
+                  AND status <> 'cancelled'
+                  AND (status <> 'completed' OR payment_status <> 'paid')";
+
+        return (int)pdo_query_value($sql, $tableId) > 0;
+    }
+
+    // Chỉ mở bàn khi mọi đơn của lượt khách đã hoàn tất và thanh toán.
+    public static function refreshTableAvailability($tableId)
+    {
+        if (empty($tableId) || self::hasUnsettledOrdersByTableId($tableId)) {
+            return false;
+        }
+
+        require_once __DIR__ . '/Table.php';
+        return Table::updateTableStatus($tableId, 'available');
+    }
+
     // Lấy thông tin 1 đơn đặt theo Mã đơn (Order Code)
     public static function getOrderByCode($orderCode)
     {
@@ -133,6 +156,28 @@ class Order
                 WHERE od.order_id = ? 
                 ORDER BY od.id ASC";
         return pdo_query($sql, $orderId);
+    }
+
+    // Gom các món chưa thanh toán của một bàn để in bill tổng.
+    public static function getTableBillItems($tableId)
+    {
+        $sql = "SELECT
+                    od.product_name,
+                    od.price,
+                    COALESCE(od.note, '') AS note,
+                    SUM(od.quantity) AS quantity,
+                    SUM(od.subtotal) AS subtotal
+                FROM order_details od
+                JOIN orders o ON o.id = od.order_id
+                WHERE o.table_id = ?
+                  AND o.payment_status = 'unpaid'
+                  AND o.status <> 'cancelled'
+                GROUP BY
+                    od.product_id, od.product_name,
+                    od.price, COALESCE(od.note, '')
+                ORDER BY MIN(od.id)";
+
+        return pdo_query($sql, $tableId);
     }
 
     // Cập nhật trạng thái đơn đặt ('pending', 'preparing', 'served', 'completed', 'cancelled')
@@ -175,30 +220,9 @@ class Order
         $sql = "UPDATE orders SET status = ? WHERE id = ?";
         $res = pdo_execute($sql, $status, $id);
 
-        // Hoàn tất đơn thì giải phóng bàn
-        if ($res && in_array($status, ['completed', 'cancelled'])) {
-
-            if (!empty($order['table_id'])) {
-
-                $tableId = intval($order['table_id']);
-
-                $activeSql = "SELECT COUNT(*) AS total
-                          FROM orders
-                          WHERE table_id = ?
-                          AND status NOT IN ('completed', 'cancelled')
-                          AND id != ?";
-
-                $activeRow = pdo_query_one(
-                    $activeSql,
-                    $tableId,
-                    $id
-                );
-
-                if (empty($activeRow['total'])) {
-                    require_once __DIR__ . '/Table.php';
-                    Table::updateTableStatus($tableId, 'available');
-                }
-            }
+        // Hoàn tất/hủy đơn chỉ mở bàn nếu lượt khách không còn đơn chưa thu.
+        if ($res && in_array($status, ['completed', 'cancelled'], true)) {
+            self::refreshTableAvailability($order['table_id'] ?? null);
         }
 
         return $res;
@@ -230,12 +254,18 @@ class Order
             SET payment_status = ?, payment_method = ?
             WHERE id = ?";
 
-        return pdo_execute(
+        $result = pdo_execute(
             $sql,
             $paymentStatus,
             $paymentMethod,
             $id
         );
+
+        if ($result) {
+            self::refreshTableAvailability($order['table_id'] ?? null);
+        }
+
+        return $result;
     }
 
 

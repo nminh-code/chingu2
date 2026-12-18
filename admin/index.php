@@ -59,7 +59,8 @@ $rolePermissions = [
         'tables',
         'table-create',
         'table-status',
-        'table-qr'
+        'table-qr',
+        'table-bill'
     ],
     'kitchen' => [
         'orders',
@@ -134,6 +135,9 @@ switch ($act) {
         break;
     case 'table-qr':
         $tableController->viewQr();
+        break;
+    case 'table-bill':
+        $tableController->bill();
         break;
 
     // 5. Quản lý đơn đặt & xác nhận, thanh toán

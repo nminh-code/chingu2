@@ -110,6 +110,9 @@ include_once __DIR__ . '/../layouts/header.php';
                                     <a href="index.php?act=table-qr&id=<?= $t['id'] ?>" class="btn btn-sm btn-outline-primary">
                                         <i class="fas fa-qrcode me-1"></i> Xem & In Mã QR
                                     </a>
+                                    <a href="index.php?act=table-bill&id=<?= (int)$t['id'] ?>" class="btn btn-sm btn-outline-success" target="_blank" rel="noopener">
+                                        <i class="fas fa-print me-1"></i> In bill tổng
+                                    </a>
                                 </td>
                                 <?php if ($currentRole === 'admin'): ?>
                                     <td class="text-end text-nowrap">

@@ -202,10 +202,10 @@ class OrderController
         $id = intval($_GET['id'] ?? 0);
         if ($id > 0) {
             $order = Order::getOrderById($id);
-            if ($order && !empty($order['table_id']) && $order['status'] !== 'completed' && $order['status'] !== 'cancelled') {
-                Table::updateTableStatus($order['table_id'], 'available');
-            }
             Order::deleteOrder($id);
+            if ($order && !empty($order['table_id'])) {
+                Order::refreshTableAvailability($order['table_id']);
+            }
             $_SESSION['admin_msg'] = 'Đã xóa vĩnh viễn đơn đặt ' . Order::getDisplayCode($order ?? ['id' => $id]) . ' thành công!';
         }
         header('Location: index.php?act=orders');

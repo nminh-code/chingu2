@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../../model/Table.php';
+require_once __DIR__ . '/../../model/Order.php';
 
 class TableController {
     // Danh sách bàn ăn và trạng thái
@@ -36,6 +37,12 @@ class TableController {
         $status = $_GET['status'] ?? 'available';
 
         if ($id > 0) {
+            if ($status === 'available' && Order::hasUnsettledOrdersByTableId($id)) {
+                $_SESSION['admin_error'] = 'Bàn còn đơn chưa hoàn tất hoặc chưa thanh toán!';
+                header('Location: index.php?act=tables');
+                exit;
+            }
+
             Table::updateTableStatus($id, $status);
             $_SESSION['admin_msg'] = 'Đã cập nhật trạng thái bàn thành công!';
         }
@@ -77,6 +84,24 @@ class TableController {
         $orderUrl = "{$baseUrl}{$dir}/index.php?pg=menu&table=" . urlencode(Table::getShortTableParam($table['table_number']));
 
         include_once __DIR__ . '/../view/tables/qr.php';
+    }
+
+    // Hiển thị bill tổng các đơn chưa thanh toán của một bàn.
+    public function bill() {
+        $id = (int)($_GET['id'] ?? 0);
+        $table = Table::getTableById($id);
+
+        if (!$table) {
+            header('Location: index.php?act=tables');
+            exit;
+        }
+
+        $billItems = Order::getTableBillItems($id);
+        $totalAmount = array_sum(array_column($billItems, 'subtotal'));
+
+        header('Cache-Control: no-store');
+
+        include __DIR__ . '/../view/tables/bill.php';
     }
 }
 ?>

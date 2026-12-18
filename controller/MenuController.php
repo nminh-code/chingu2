@@ -23,7 +23,13 @@ class MenuController
                 $hasActiveOrders = !empty($activeOrders);
 
                 // Nếu các đơn đặt gắn với bàn đã chuyển sang 'completed' (hoặc 'cancelled') -> Tự động mở lại trạng thái bàn trống ('available')
-                if (!$hasActiveOrders && $tableObj['status'] === 'occupied') {
+                $hasUnsettledOrders = Order::hasUnsettledOrdersByTableId($tableObj['id']);
+
+                if (
+                    !$hasActiveOrders &&
+                    !$hasUnsettledOrders &&
+                    $tableObj['status'] === 'occupied'
+                ) {
                     Table::updateTableStatus($tableObj['id'], 'available');
                     $tableObj['status'] = 'available';
                 }
